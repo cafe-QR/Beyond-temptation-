@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BT Counter</title>
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2b1a12">
+<script src="config.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--ink:#2b1a12;--cream:#fbf5ea;--card:#fffdf8;--line:#e7d9c3;--terra:#a94a28;--gold:#c9962f;--mute:#7a6556;--green:#1f7a45;--red:#a32d23}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.15;margin:0 0 .5rem}
+h2{font-size:1.9rem}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:.6rem .75rem;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:0}
+label{display:block;font-size:.8rem;font-weight:600;margin:.65rem 0 .2rem}
+button,.btn{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:.5rem .95rem;font-weight:600;text-decoration:none;color:inherit;display:inline-block}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.primary{background:var(--terra);border-color:var(--terra);color:#fff}
+.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.danger{color:var(--red);border-color:#e3b8b2}
+.link{background:none;border:0;padding:.2rem;text-decoration:underline;color:inherit;font-weight:500}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+.nav{position:sticky;top:0;z-index:10;background:var(--ink);color:var(--cream)}
+.nav .wrap{display:flex;align-items:center;gap:.5rem;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.brand{font:700 1.2rem Fraunces,Georgia,serif;margin-right:auto}
+.nav button{background:transparent;color:var(--cream);border-color:#6d5547}
+.nav button.primary{background:var(--terra);border-color:var(--terra)}
+.hero{background:radial-gradient(circle at 85% 15%,#c9962f55,transparent 40%),linear-gradient(135deg,#2b1a12,#5a2e1c 60%,#a94a28);color:var(--cream);padding:72px 0}
+.hero h1{font-size:clamp(2.6rem,8vw,5rem);max-width:12ch}
+.hero p{max-width:46ch;font-size:1.1rem;opacity:.92}
+section{padding:48px 0}
+.tabs{display:flex;gap:.5rem;overflow-x:auto;padding:4px 0 10px}
+.tabs button{white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.item{display:flex;flex-direction:column;gap:6px}
+.item p{margin:0;color:var(--mute);font-size:.9rem;flex:1}
+.row{display:flex;gap:.5rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.price{font-weight:700;font-size:1.05rem}
+.diet{display:inline-flex;align-items:center;gap:5px;font-size:.74rem;font-weight:600;--c:var(--green)}
+.diet i{width:14px;height:14px;border:2px solid var(--c);display:grid;place-items:center;border-radius:3px}
+.diet i:after{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
+.diet.egg{--c:#a96b00}.diet.nonveg{--c:var(--red)}
+.diet.nonveg i:after{border-radius:0;width:8px;height:7px;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
+.tile{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;text-align:center;color:#fff;font:italic 500 1.1rem Fraunces,Georgia,serif;padding:10px}
+.tile span{display:block;font-size:2.6rem;font-style:normal}
+footer{background:var(--ink);color:var(--cream);padding:28px 0 90px}
+footer a{color:var(--cream)}
+.fab{position:fixed;right:16px;bottom:16px;z-index:11;box-shadow:0 8px 24px #0004;padding:.85rem 1.25rem}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(420px,100%);background:var(--cream);z-index:20;display:flex;flex-direction:column;box-shadow:-10px 0 40px #0005;visibility:hidden;transform:translateX(105%);transition:.22s}
+.drawer.open{visibility:visible;transform:none}
+.drawer header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.drawer .body{overflow:auto;padding:12px 16px 32px;flex:1}
+.cline{border-bottom:1px dashed var(--line);padding:10px 0}
+.qty{display:inline-flex;align-items:center;gap:8px}
+.qty button{width:34px;height:34px;padding:0}
+.qty b{min-width:1.6em;text-align:center}
+.totals div{display:flex;justify-content:space-between}
+.totals .grand{font-weight:700;font-size:1.2rem;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.err{color:var(--red);font-weight:600;min-height:1.4em;margin:.4rem 0}
+.notice{background:#fff3d6;border:1px solid #e8cd8a;border-radius:10px;padding:8px 12px;font-size:.88rem}
+dialog{border:0;border-radius:18px;padding:20px;width:min(560px,calc(100% - 24px));max-height:90vh;background:var(--cream);color:var(--ink)}
+dialog::backdrop{background:#1a0f0aaa}
+.badge{display:inline-block;border-radius:999px;padding:.2rem .7rem;font-size:.78rem;font-weight:700;background:#eee;color:var(--ink)}
+.badge.cloud{background:#d6f2df;color:#135c31}.badge.demo{background:#fff0c7;color:#6e4b00}.badge.off{background:#fbdcd8;color:#8a1f17}
+.gate{max-width:380px;margin:40px auto;text-align:center}
+.gate label{text-align:left}
+.order{border-top:6px solid var(--terra)}
+.order.Preparing{border-top-color:var(--gold)}.order.Ready{border-top-color:var(--green)}
+.order.Completed,.order.Cancelled{border-top-color:#aaa}
+.order h3{margin:0;font-size:1.35rem}
+.order ul{list-style:none;padding:0;margin:10px 0}
+.order li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.note{display:block;background:#ffe9a8;border-left:4px solid #b87900;padding:3px 8px;font-weight:700;margin-top:3px;border-radius:4px}
+.actions{display:flex;flex-wrap:wrap;gap:6px}
+.actions button{padding:.4rem .75rem;font-size:.85rem}
+.mrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0}
+.mrow .grow{flex:1;min-width:180px}
+.cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
+.qrsvg{display:block;width:100%;height:auto}
+.qrbox{width:210px;max-width:100%;margin:10px auto;background:#fff;padding:6px;border-radius:10px;border:1px solid var(--line)}
+.pay{margin:14px 0;text-align:center}
+.pay summary{cursor:pointer;font-weight:600;margin-top:8px}
+.payrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.payrow button{padding:.3rem .65rem;font-size:.8rem}
+.qrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.qrcard{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;background:#fff}
+.qrcard b{display:block;font-size:1.05rem}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.7rem 1.1rem;border-radius:12px;z-index:50;max-width:90%;text-align:center}
+#print{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:430px){.hide-sm{display:none}}
+@media (max-width:600px){#counter .nav{position:static}.nav button{padding:.35rem .7rem;font-size:.85rem}.nav .brand{width:100%}}
+@page{margin:0}
+@media print{
+  html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important}
+  body.ticket>*:not(#print){display:none!important}
+  body.ticket #print{display:block!important;color:#000;font-family:"Courier New",monospace;font-weight:600;line-height:1.35;padding:2mm 1mm 4mm;margin:0 auto;overflow-wrap:anywhere}
+  #print.w58{width:48mm;font-size:11px}
+  #print.w80{width:72mm;font-size:13px}
+  #print h1{font:700 1.35em "Courier New",monospace;text-align:center;margin:0}
+  #print .c{text-align:center}
+  #print hr{border:0;border-top:1px dashed #000;margin:4px 0}
+  #print table{width:100%;border-collapse:collapse;table-layout:fixed}
+  #print td,#print th{vertical-align:top;text-align:left;padding:1px 0}
+  #print .n{text-align:right;white-space:nowrap}
+  #print .big{font-size:1.4em;font-weight:700}
+  #print tr{break-inside:avoid}
+  #print .qr{width:62%;margin:3px auto}
+  #print.sheet{width:auto;font-family:Inter,Arial,sans-serif;font-size:14px;padding:10mm;font-weight:500}
+  #print.sheet h1{font:700 22px Arial,sans-serif;text-align:left;margin:0 0 4mm}
+  #print .qrgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}
+  #print .qrcard{border:1px solid #000;border-radius:6px;padding:4mm;text-align:center;break-inside:avoid}
+  #print .qrcard b{font-size:20px;display:block}
+  #print .qrcard .qrbox{width:100%;border:0;margin:3mm 0;padding:0}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ COUNTER (#/counter) ============ -->
+<div id="counter">
+  <nav class="nav"><div class="wrap">
+    <span class="brand">Staff Counter</span>
+    <span id="badge" class="badge"></span>
+    <button data-act="sound" id="soundBtn"></button>
+    <button data-act="width" id="widthBtn"></button>
+    <button data-act="method" id="methodBtn"></button>
+    <button data-act="pinToggle" id="pinBtn" data-staff></button>
+    <button data-act="lock" id="lockBtn" data-staff>Lock</button>
+    <button data-act="signout" id="outBtn" data-staff>Sign out</button>
+    <button data-act="home">Customer page</button>
+  </div></nav>
+
+  <div class="wrap">
+    <div id="pinGate" class="gate card" hidden>
+      <h2>Counter locked</h2>
+      <p>Demo PIN: <b id="pinHint"></b></p>
+      <form id="pinForm"><input name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4-digit PIN">
+        <p class="err" id="pinErr" role="alert"></p><button class="primary">Unlock</button></form>
+    </div>
+
+    <div id="loginGate" class="gate card" hidden>
+      <h2>Staff sign in</h2>
+      <p>Cloud orders are private. Use the staff account created in Supabase.</p>
+      <form id="loginForm">
+        <label>Email</label><input name="email" type="email" required autocomplete="username">
+        <label>Password</label><input name="password" type="password" required autocomplete="current-password">
+        <p class="err" id="loginErr" role="alert"></p><button class="primary">Sign in</button></form>
+    </div>
+
+    <main id="desk" hidden>
+      <div class="row" style="margin:16px 0">
+        <div class="tabs" id="deskTabs"></div>
+        <button class="primary" data-act="walkin">+ New Walk-In Order</button>
+      </div>
+      <div id="ordersView"><div id="orders" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr));margin-bottom:40px"></div></div>
+      <div id="manageView" class="cols" style="margin-bottom:40px" hidden>
+        <div class="card">
+          <div class="row"><h3>Menu</h3><button class="dark" data-act="editItem">+ Add item</button></div>
+          <div id="mlist"></div>
+        </div>
+        <div class="card">
+          <h3>Cafe settings</h3>
+          <form id="settingsForm">
+            <label>Cafe name</label><input name="cafe_name" required maxlength="50">
+            <label>Tagline</label><input name="tagline" maxlength="140">
+            <label>Instagram link</label><input name="instagram_url" type="url" required>
+            <label>GST %</label><input name="gst_percent" type="number" min="0" max="28" step="0.01" required>
+            <p><button class="primary">Save settings</button></p>
+          </form>
+          <hr style="border:0;border-top:1px solid var(--line)">
+          <p>Reset removes <b>all orders</b> and restores the sample menu and 5% GST.</p>
+          <button class="danger" data-act="reset">Reset Demo Data</button>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <h3>Table QR codes</h3>
+          <p>Each QR opens your menu with that table already filled in. Print them and stick one on every table.</p>
+          <form id="qrForm">
+            <label>Tables (e.g. 1-12, or 1-8, T9, Garden-1)</label><input name="tables" value="1-10" maxlength="200" autocomplete="off">
+            <label>Customer page address (must be where index.html is hosted)</label><input name="base" type="url" required autocomplete="off">
+            <p class="err" id="qrErr" role="alert"></p>
+            <div class="actions"><button class="primary">Generate</button><button type="button" id="qrPrint" data-act="printQr" hidden>Print all</button></div>
+          </form>
+          <div id="qrOut" class="qrgrid"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<dialog id="itemDlg">
+  <form id="itemForm">
+    <h3 id="itemTitle"></h3>
+    <label>Name</label><input name="name" required maxlength="80">
+    <label>Category</label><select name="category"></select>
+    <label>Price (₹)</label><input name="price" type="number" min="1" max="100000" step="0.01" required>
+    <label>Description</label><textarea name="description" maxlength="200" rows="2"></textarea>
+    <label>Dietary tag</label><select name="dietary"><option value="veg">Veg</option><option value="egg">Contains Egg</option><option value="nonveg">Non-Veg</option></select>
+    <label><input name="is_available" type="checkbox" style="width:auto"> Available to order</label>
+    <p class="row"><button type="button" data-act="closeDlg">Cancel</button><button class="primary">Save item</button></p>
+  </form>
+</dialog>
+
+<dialog id="walkDlg">
+  <form id="walkForm" novalidate>
+    <h3>New walk-in order</h3>
+    <label>Order type</label><select name="type"><option value="dine-in">Dine-In</option><option value="takeaway">Takeaway</option></select>
+    <label id="walkWhoLabel">Table number</label><input name="who" maxlength="40" autocomplete="off">
+    <input id="walkSearch" type="search" placeholder="Find an item…" aria-label="Find an item" style="margin-top:12px">
+    <div id="walkItems" style="max-height:38vh;overflow:auto"></div>
+    <label>Order note</label><input name="note" maxlength="200">
+    <p class="err" id="walkErr" role="alert"></p>
+    <div class="row"><button type="button" data-act="closeDlg">Cancel</button><button class="primary" id="walkBtn">Send to kitchen</button></div>
+  </form>
+</dialog>
+
+<dialog id="upiDlg" style="text-align:center"></dialog>
+
+<div id="toast" role="status" hidden></div>
+<div id="print"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+"use strict";
+if (typeof SUPABASE_URL === "undefined") { document.body.innerHTML = "<p style='padding:24px'>config.js is missing or has a typo. Upload it next to this page and check the quotes and commas.</p>"; throw new Error("config.js not loaded"); }
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const paise = v => Math.round(Number(v) * 100);
+const money = v => "₹" + Number(v).toFixed(2);
+const uuid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() :
+  "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ (Math.random() * 16 >> (c / 4))).toString(16));
+const mem = {};
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : d; } },
+  set(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+function totals(lines, pct) {
+  const sub = lines.reduce((a, l) => a + paise(l.price) * l.qty, 0);
+  const gst = Math.round(sub * Math.round(pct * 100) / 10000);
+  return { sub: sub / 100, gst: gst / 100, total: (sub + gst) / 100 };
+}
+/* innerHTML that keeps the cursor in a field while live updates arrive */
+function paint(el, html) {
+  const a = document.activeElement, keep = a && el.contains(a) && a.id;
+  const start = keep ? a.selectionStart : null, end = keep ? a.selectionEnd : null;
+  el.innerHTML = html;
+  if (keep) { const n = document.getElementById(keep); if (n) { n.focus(); try { if (start !== null) n.setSelectionRange(start, end); } catch (e) {} } }
+}
+let toastTimer;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 4000); }
+
+/* ---------- UPI + QR ---------- */
+const UPI_ID = String(CAFE_INFO.upi || "").trim();
+const UPI_OK = /^[\w.\-]{2,}@[\w.\-]{2,}$/.test(UPI_ID);
+const payable = o => Math.round(paise(o.total) / 100);   // whole rupees, same rounding as the printed bill
+const upiLink = o => "upi://pay?pa=" + UPI_ID + "&pn=" + encodeURIComponent(String(CAFE_INFO.upiName || S.settings.cafe_name).slice(0, 40)) +
+  "&am=" + payable(o).toFixed(2) + "&cu=INR&tn=" + encodeURIComponent("Order " + o.order_code);
+function qrSvg(text) {
+  if (typeof qrcode !== "function") return "";
+  try {
+    const qr = qrcode(0, "M"); qr.addData(text); qr.make();
+    const n = qr.getModuleCount(), m = 2; let d = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+    const z = n + m * 2;
+    return `<svg class="qrsvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${z} ${z}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${z}" height="${z}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  } catch (e) { return ""; }
+}
+const pstat = o => o.payment_status === "Paid" ? "Paid" : "Unpaid";
+
+/* ---------- seed data ---------- */
+const CATS = ["Hot Coffees & Chai", "Cold Brews & Shakes", "All-Day Bites", "Desserts & Bakes"];
+const SEED_SETTINGS = { cafe_name: "Beyond Temptation", tagline: "Slow coffee, hot chai and a little indulgence.", instagram_url: "https://instagram.com/beyondtemptation", gst_percent: 5 };
+const SEED_MENU = [
+  [0,"Masala Chai",60,"Assam tea simmered with ginger and cardamom"],
+  [0,"South Indian Filter Coffee",90,"Chicory blend, frothed in a steel tumbler"],
+  [0,"Cappuccino",160,"Double shot with velvety milk foam"],
+  [0,"Jaggery Latte",180,"Espresso, steamed milk and palm jaggery"],
+  [1,"Classic Cold Coffee",170,"Thick, chilled and blended with ice cream"],
+  [1,"Orange Cold Brew",210,"18-hour brew with fresh orange"],
+  [1,"Alphonso Mango Shake",190,"Mango pulp, milk and a scoop of vanilla"],
+  [1,"Rose Falooda Shake",200,"Rose, basil seeds and vermicelli"],
+  [2,"Bombay Masala Toastie",150,"Potato, chutney and cheese, grilled crisp"],
+  [2,"Peri Peri Fries",130,"Crisp fries tossed in peri peri masala"],
+  [2,"Masala Cheese Omelette",160,"Three eggs, onion, chilli, buttered pav","egg"],
+  [2,"Chicken Tikka Sandwich",230,"Smoky tikka, mint mayo, sourdough","nonveg"],
+  [3,"Belgian Chocolate Brownie",160,"Warm, fudgy, made with egg","egg"],
+  [3,"Eggless Biscoff Cheesecake",240,"Chilled, creamy, biscuit base"],
+  [3,"Gulab Jamun Tres Leches",220,"Eggless milk cake topped with gulab jamun"],
+  [3,"Butter Croissant",140,"Flaky, baked every morning","egg"]
+].map((r, i) => ({ id: "seed-" + (i + 1), category: CATS[r[0]], name: r[1], price: r[2], description: r[3], dietary: r[4] || "veg", is_available: true, sort_order: i + 1 }));
+
+/* ---------- configuration ---------- */
+function isSecretKey(k) {
+  if (k.startsWith("sb_secret_")) return true;
+  try { return JSON.parse(atob(k.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "service_role"; } catch (e) { return false; }
+}
+const SECRET = isSecretKey(SUPABASE_ANON_KEY.trim());
+const CLOUD = !SECRET && /^https?:\/\/[^\s]+$/.test(SUPABASE_URL.trim()) && !/YOUR_/.test(SUPABASE_ANON_KEY) && SUPABASE_ANON_KEY.trim().length > 20;
+
+/* ---------- state ---------- */
+const S = { menu: [], settings: { ...SEED_SETTINGS }, orders: [], loaded: false, online: !CLOUD, live: false, staff: false };
+let sb = null, channel = null, known = null;
+
+/* ---------- local (demo) backend ---------- */
+const bc = (() => { try { return new BroadcastChannel("beyond-temptation"); } catch (e) { return null; } })();
+function readDB() {
+  const d = store.get("bt_db", null);
+  if (d && Array.isArray(d.menu) && Array.isArray(d.orders) && d.settings && d.menu.every(m => m && m.id && m.name) && d.orders.every(o => o && o.id && Array.isArray(o.items_json))) return d;
+  return { menu: structuredClone(SEED_MENU), settings: { ...SEED_SETTINGS }, orders: [], seq: 101 };
+}
+function writeDB(fn) { const d = readDB(), out = fn(d); store.set("bt_db", d); try { bc && bc.postMessage("sync"); } catch (e) {} applyLocal(); return out; }
+function applyLocal() { const d = readDB(); S.menu = d.menu; S.settings = d.settings; S.loaded = true; setOrders(d.orders); }
+
+const LocalAPI = {
+  async placeOrder(p) {
+    return writeDB(d => {
+      const old = d.orders.find(o => o.id === p.p_id); if (old) return old;
+      const lines = p.p_items.map(l => {
+        const m = d.menu.find(x => x.id === l.id && x.is_available);
+        if (!m) throw new Error("An item in your cart is no longer available");
+        return { id: m.id, name: m.name, price: m.price, qty: l.qty, dietary: m.dietary, note: l.note };
+      });
+      const t = totals(lines, d.settings.gst_percent);
+      const o = { id: p.p_id, order_code: "BT-" + d.seq++, order_type: p.p_type, table_or_customer: p.p_who, phone: p.p_phone, items_json: lines, order_note: p.p_note,
+        subtotal: t.sub, gst_percent: d.settings.gst_percent, gst_amount: t.gst, total: t.total, status: "New", payment_status: "Unpaid", payment_method: "", paid_at: null, created_at: new Date().toISOString() };
+      d.orders.unshift(o); d.orders = d.orders.slice(0, 300); return o;
+    });
+  },
+  async setStatus(id, status) { writeDB(d => { const o = d.orders.find(x => x.id === id); if (o) o.status = status; }); },
+  async setPayment(id, status, method) { writeDB(d => { const o = d.orders.find(x => x.id === id); if (o) { o.payment_status = status; o.payment_method = method; o.paid_at = status === "Paid" ? new Date().toISOString() : null; } }); },
+  async saveItem(item) { writeDB(d => { const i = d.menu.findIndex(m => m.id === item.id); if (i >= 0) d.menu[i] = { ...d.menu[i], ...item }; else d.menu.push({ ...item, id: uuid(), sort_order: Math.max(0, ...d.menu.map(m => m.sort_order)) + 1 }); }); },
+  async deleteItem(id) { writeDB(d => d.menu = d.menu.filter(m => m.id !== id)); },
+  async saveSettings(s) { writeDB(d => d.settings = s); },
+  async reset() { writeDB(d => { d.menu = structuredClone(SEED_MENU); d.settings = { ...SEED_SETTINGS }; d.orders = []; d.seq = 101; }); }
+};
+
+/* ---------- cloud (Supabase) backend ---------- */
+const withTimeout = (p, ms = 12000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("Network timed out")), ms))]);
+async function q(builder) { const r = await withTimeout(builder); if (r.error) throw new Error(r.error.message); return r.data; }
+const staffRows = rows => { if (!rows || !rows.length) throw new Error("Not saved: please sign in again"); };
+
+const CloudAPI = {
+  async placeOrder(p) { const d = await q(sb.rpc("place_order", p)); return Array.isArray(d) ? d[0] : d; },
+  async setStatus(id, status) { staffRows(await q(sb.from("orders").update({ status }).eq("id", id).select())); },
+  async setPayment(id, status, method) { staffRows(await q(sb.from("orders").update({ payment_status: status, payment_method: method, paid_at: status === "Paid" ? new Date().toISOString() : null }).eq("id", id).select())); },
+  async saveItem(item) {
+    const row = { ...item }; delete row.id;
+    if (item.id) staffRows(await q(sb.from("menu_items").update(row).eq("id", item.id).select()));
+    else staffRows(await q(sb.from("menu_items").insert({ ...row, sort_order: Math.max(0, ...S.menu.map(m => m.sort_order)) + 1 }).select()));
+  },
+  async deleteItem(id) { staffRows(await q(sb.from("menu_items").delete().eq("id", id).select())); },
+  async saveSettings(s) { staffRows(await q(sb.from("cafe_settings").update({ ...s, updated_at: new Date().toISOString() }).eq("id", 1).select())); },
+  async reset() { await q(sb.rpc("reset_demo")); }
+};
+const api = () => CLOUD ? CloudAPI : LocalAPI;
+
+let busy = false, again = false;
+async function refresh() {
+  if (!CLOUD) return applyLocal();
+  if (!sb) return;
+  if (busy) { again = true; return; }
+  busy = true;
+  try {
+    const [menu, set] = await Promise.all([
+      q(sb.from("menu_items").select("*").order("sort_order").order("created_at")),
+      q(sb.from("cafe_settings").select("*").eq("id", 1))
+    ]);
+    S.menu = menu.map(m => ({ ...m, price: Number(m.price) }));
+    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent) };
+    S.loaded = S.online = true;
+    store.set("bt_cache", { menu: S.menu, settings: S.settings });
+    if (S.staff) {
+      const [open, recent] = await Promise.all([
+        q(sb.from("orders").select("*").in("status", ["New", "Preparing", "Ready"]).order("created_at", { ascending: false })),
+        q(sb.from("orders").select("*").order("created_at", { ascending: false }).limit(100))
+      ]);
+      if (S.staff) setOrders([...new Map([...recent, ...open].map(o => [o.id, o])).values()]);
+    } else render();
+  } catch (e) { S.online = false; render(); }
+  finally { busy = false; if (again) { again = false; refresh(); } }
+}
+
+function setOrders(list) {
+  list = [...list].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const fresh = known ? list.filter(o => !known.has(o.id) && o.status === "New") : [];
+  known = new Set([...(known || []), ...list.map(o => o.id)]);
+  S.orders = list; render();
+  if (fresh.length && unlocked()) { chime(); toast("New order " + fresh.map(o => "#" + o.order_code).join(", ")); }
+}
+
+let debounce;
+const soon = () => { clearTimeout(debounce); debounce = setTimeout(refresh, 150); };
+function subscribe() {
+  if (!sb) return;
+  if (channel) sb.removeChannel(channel);
+  S.live = false;
+  const ch = sb.channel("bt-" + uuid());
+  ["menu_items", "cafe_settings", ...(S.staff ? ["orders"] : [])].forEach(table => ch.on("postgres_changes", { event: "*", schema: "public", table }, soon));
+  channel = ch.subscribe(status => {
+    if (channel !== ch) return;
+    S.live = status === "SUBSCRIBED"; renderBadge();
+    if (S.live) refresh();   // pick up anything missed while disconnected
+  });
+}
+
+async function applySession(session, announce) {
+  let staff = false;
+  if (session) {
+    try { staff = !!(await q(sb.rpc("is_staff"))); }
+    catch (e) { if (announce) $("#loginErr").textContent = "Could not check access: " + e.message; return; }
+    if (!staff) { $("#loginErr").textContent = "This account is not on the staff list. Run the last SQL step."; try { await sb.auth.signOut(); } catch (e) {} }
+  }
+  if (staff === S.staff) return render();
+  S.staff = staff;
+  if (!staff) { S.orders = []; known = null; $("#walkDlg").close(); $("#itemDlg").close(); $("#print").innerHTML = ""; document.body.classList.remove("ticket"); }
+  render(); subscribe(); await refresh();
+}
+
+async function start() {
+  if (!CLOUD) {
+    applyLocal();
+    addEventListener("storage", e => { if (e.key === "bt_db" || e.key === null) applyLocal(); });
+    if (bc) bc.onmessage = applyLocal;
+    return;
+  }
+  const c = store.get("bt_cache", null);
+  if (c && Array.isArray(c.menu) && c.settings) { S.menu = c.menu; S.settings = c.settings; }
+  render();
+  try {
+    sb = window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_ANON_KEY.trim());
+    sb.auth.onAuthStateChange((ev, session) => { if (ev === "SIGNED_OUT") setTimeout(() => applySession(null), 0); });
+    subscribe();
+    await refresh();
+    const { data } = await sb.auth.getSession();
+    if (data.session) await applySession(data.session);
+  } catch (e) { sb = null; S.online = false; render(); }
+  setInterval(refresh, 30000);   // safety net if a realtime message is dropped
+  addEventListener("online", () => { refresh(); subscribe(); });
+  addEventListener("offline", () => { S.online = S.live = false; render(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+}
+
+/* ---------- UI state ---------- */
+let deskTab = "active";
+let walk = {};   // id -> {qty, note}
+let method = store.get("bt_method", "browser") === "rawbt" ? "rawbt" : "browser";
+let width = store.get("bt_width", "80") === "58" ? "58" : "80";
+let soundOn = store.get("bt_sound", true) === true;
+let pinOn = store.get("bt_pin", !CLOUD) === true;
+let pinOpen = (() => { try { return sessionStorage.getItem("bt_unlocked") === "1"; } catch (e) { return false; } })();
+const setUnlocked = v => { pinOpen = v; try { sessionStorage.setItem("bt_unlocked", v ? "1" : "0"); } catch (e) {} };
+const unlocked = () => (!CLOUD || S.staff) && (!pinOn || pinOpen);
+/* ---------- sound ---------- */
+let ac = null;
+function audio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} return ac; }
+function chime() {
+  if (!soundOn || !audio()) return;
+  [880, 1174.7, 1568].forEach((f, i) => {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .16;
+    o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .5);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .55);
+  });
+}
+
+/* ---------- rendering ---------- */
+const DIET = { veg: "Veg", egg: "Contains Egg", nonveg: "Non-Veg" };
+const diet = d => `<span class="diet ${esc(d)}"><i></i>${DIET[d] || "Veg"}</span>`;
+const categories = () => [...new Set([...CATS, ...S.menu.map(m => m.category)])];
+
+function render() { document.title = "Counter — " + S.settings.cafe_name; renderCounter(); }
+
+function renderBadge() {
+  const [cls, text] = !CLOUD ? ["demo", "Demo Local Mode"] : !S.online ? ["off", "Cloud Offline"] : S.live ? ["cloud", "Cloud Sync Active"] : ["demo", "Cloud Connecting…"];
+  const b = $("#badge"); b.className = "badge " + cls; b.textContent = text;
+  if (SECRET) b.textContent = "Secret key in file! Remove and rotate it";
+}
+
+const NEXT = { New: ["Preparing", "Start preparing"], Preparing: ["Ready", "Mark ready"], Ready: ["Completed", "Completed / Served"] };
+const who = o => o.order_type === "dine-in" ? "Table " + o.table_or_customer : o.table_or_customer;
+const elapsed = iso => { const s = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 1000)); const m = Math.floor(s / 60); return m >= 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m + "m " + String(s % 60).padStart(2, "0") + "s"; };
+
+function payRow(o) {
+  const id = esc(o.id);
+  if (pstat(o) === "Paid") return `<div class="payrow"><span class="badge cloud">✓ Paid${o.payment_method ? " · " + esc(o.payment_method) : ""}</span><button class="link" id="unpay-${id}" data-act="unpay" data-id="${id}">Undo</button></div>`;
+  return `<div class="payrow"><span class="badge off">Unpaid · ${money(payable(o))}</span><span>Mark paid:</span>
+    ${["Cash", "UPI", "Card"].map(m => `<button id="pay-${m}-${id}" data-act="pay" data-id="${id}" data-method="${m}">${m}</button>`).join("")}
+    ${UPI_OK ? `<button id="upiqr-${id}" data-act="upiqr" data-id="${id}">Show UPI QR</button>` : ""}</div>`;
+}
+
+function renderCounter() {
+  renderBadge();
+  const needLogin = CLOUD && !S.staff, needPin = !needLogin && pinOn && !pinOpen, open = unlocked();
+  $("#loginGate").hidden = !needLogin; $("#pinGate").hidden = !needPin; $("#desk").hidden = !open;
+  $("#pinHint").textContent = DEMO_PIN;
+  $$("[data-staff]").forEach(e => e.hidden = !open);
+  $("#outBtn").hidden = !(open && CLOUD); $("#lockBtn").hidden = !(open && pinOn);
+  $("#soundBtn").textContent = soundOn ? "🔔 Chime on" : "🔕 Chime off";
+  $("#widthBtn").textContent = "🖨 " + width + "mm";
+  $("#methodBtn").textContent = method === "rawbt" ? "Print via: RawBT" : "Print via: Browser";
+  $("#pinBtn").textContent = "PIN lock: " + (pinOn ? "on" : "off");
+  if (!open) return;
+
+  const groups = { active: ["New", "Preparing", "Ready"], done: ["Completed"], cancelled: ["Cancelled"] };
+  const count = k => S.orders.filter(o => groups[k].includes(o.status)).length;
+  paint($("#deskTabs"), [["active", `Live queue (${count("active")})`], ["done", `Completed (${count("done")})`], ["cancelled", `Cancelled (${count("cancelled")})`], ["manage", "Menu & Settings"]]
+    .map(([k, l]) => `<button id="tab-${k}" data-act="tab" data-tab="${k}" aria-pressed="${k === deskTab}">${l}</button>`).join(""));
+  $("#ordersView").hidden = deskTab === "manage"; $("#manageView").hidden = deskTab !== "manage";
+  if (deskTab === "manage") return renderManage();
+
+  let list = S.orders.filter(o => groups[deskTab].includes(o.status));
+  if (deskTab === "active") list = list.reverse();   // oldest first
+  paint($("#orders"), list.map(o => {
+    const id = esc(o.id), n = NEXT[o.status];
+    return `<article class="card order ${esc(o.status)}">
+      <div class="row"><h3>#${esc(o.order_code)}</h3><span class="badge">${esc(o.status)}</span></div>
+      <div class="row"><span class="badge ${o.order_type === "takeaway" ? "demo" : "cloud"}">${o.order_type === "takeaway" ? "Takeaway · " : "Dine-In · "}${esc(who(o))}</span>
+        <span>⏱ ${n ? `<b data-since="${esc(o.created_at)}">${elapsed(o.created_at)}</b>` : new Date(o.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></div>
+      ${o.phone ? `<div>📞 ${esc(o.phone)}</div>` : ""}
+      <ul>${o.items_json.map(l => `<li><b>${l.qty} ×</b> ${esc(l.name)}${l.note ? `<span class="note">⚠ ${esc(l.note)}</span>` : ""}</li>`).join("")}</ul>
+      ${o.order_note ? `<span class="note">Order note: ${esc(o.order_note)}</span>` : ""}
+      <div class="row" style="margin:8px 0"><span>Total</span><b>${money(o.total)}</b></div>
+      ${o.status === "Cancelled" ? "" : payRow(o)}
+      <div class="actions">
+        ${n ? `<button class="dark" id="st-${id}" data-act="status" data-id="${id}" data-to="${n[0]}">${n[1]}</button>` : ""}
+        <button id="kot-${id}" data-act="kot" data-id="${id}">Print KOT</button>
+        ${o.status === "Cancelled" ? "" : `<button id="bill-${id}" data-act="bill" data-id="${id}">Print Bill</button>`}
+        ${n ? `<button class="danger" id="x-${id}" data-act="status" data-id="${id}" data-to="Cancelled">Cancel</button>` : ""}
+      </div></article>`;
+  }).join("") || "<p>No orders here yet.</p>");
+}
+
+let settingsDirty = false;
+function renderManage() {
+  paint($("#mlist"), categories().map(c => {
+    const rows = S.menu.filter(m => m.category === c);
+    return rows.length ? `<h3 style="margin:14px 0 0;font-size:1rem">${esc(c)}</h3>` + rows.map(m => `<div class="mrow">
+      <div class="grow"><b>${esc(m.name)}</b> · ${money(m.price)}<br>${diet(m.dietary)} ${m.is_available ? "" : "<b class='err'>Sold out</b>"}</div>
+      <button id="ed-${esc(m.id)}" data-act="editItem" data-id="${esc(m.id)}">Edit</button>
+      <button id="del-${esc(m.id)}" class="danger" data-act="delItem" data-id="${esc(m.id)}">Delete</button></div>`).join("") : "";
+  }).join("") || "<p>The menu is empty. Add your first item.</p>");
+  if (!settingsDirty) { const f = $("#settingsForm"); Object.keys(SEED_SETTINGS).forEach(k => f.elements[k].value = S.settings[k]); }
+}
+
+function renderWalk() {
+  const term = $("#walkSearch").value.trim().toLowerCase();
+  const list = S.menu.filter(m => m.is_available && (m.name.toLowerCase().includes(term)));
+  const t = totals(S.menu.filter(m => m.is_available && walk[m.id]).map(m => ({ price: m.price, qty: walk[m.id].qty })), S.settings.gst_percent);
+  paint($("#walkItems"), list.map(m => { const w = walk[m.id], id = esc(m.id); return `<div class="mrow">
+    <div class="grow">${esc(m.name)} · ${money(m.price)}</div>
+    <span class="qty"><button type="button" id="wd-${id}" data-act="walkQty" data-id="${id}" data-d="-1" aria-label="Less">−</button><b>${w ? w.qty : 0}</b>
+    <button type="button" id="wi-${id}" data-act="walkQty" data-id="${id}" data-d="1" aria-label="More">+</button></span>
+    ${w ? `<input id="wn-${id}" data-wnote="${id}" value="${esc(w.note)}" maxlength="120" placeholder="Prep note" aria-label="Prep note">` : ""}</div>`; }).join(""));
+  $("#walkBtn").textContent = "Send to kitchen · " + money(t.total);
+}
+
+/* ---------- ordering ---------- */
+let walkSending = false;
+const pending = {};   // reuse the same id when retrying an identical order, so it is never duplicated
+async function submitOrder(slot, type, whoText, phone, note, items) {
+  const body = { p_type: type, p_who: whoText, p_phone: phone, p_note: note, p_items: items };
+  const sig = JSON.stringify(body);
+  if (!pending[slot] || pending[slot].sig !== sig) pending[slot] = { sig, id: uuid() };
+  const id = pending[slot].id;
+  if (slot === "walk" && known) known.add(id);
+  const o = await api().placeOrder({ p_id: id, ...body });
+  delete pending[slot];
+  return o;
+}
+function checkFields(type, whoText, phone) {
+  if (!whoText) return type === "dine-in" ? "Enter your table number." : "Enter your name for takeaway.";
+  if (type === "dine-in" && !/^[A-Za-z0-9 -]{1,10}$/.test(whoText)) return "Table number should be short, like 4 or T2.";
+  if (phone && !/^\+?\d{10,13}$/.test(phone.replace(/[ -]/g, ""))) return "Enter a valid 10-digit phone number or leave it empty.";
+  return "";
+}
+
+$("#walkForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (walkSending) return;
+  const f = e.target.elements, err = $("#walkErr");
+  const type = f.type.value, w = f.who.value.trim();
+  const items = S.menu.filter(m => m.is_available && walk[m.id]).map(m => ({ id: m.id, qty: walk[m.id].qty, note: walk[m.id].note.trim() }));
+  err.textContent = !items.length ? "Add at least one item." : checkFields(type, w, "");
+  if (err.textContent) return;
+  walkSending = true; $("#walkBtn").disabled = true;
+  try {
+    const o = await submitOrder("walk", type, w, "", f.note.value.trim(), items);
+    walk = {}; e.target.reset(); $("#walkDlg").close(); deskTab = "active"; toast("Order #" + o.order_code + " sent to kitchen"); await refresh(); render();
+  } catch (x) { err.textContent = "Not sent: " + x.message; }
+  finally { walkSending = false; $("#walkBtn").disabled = false; }
+});
+
+/* ---------- staff forms ---------- */
+async function save(fn, ok) {
+  try { await fn(); await refresh(); if (ok) toast(ok); return true; }
+  catch (e) { toast("Not saved: " + e.message); return false; }
+}
+$("#pinForm").addEventListener("submit", e => {
+  e.preventDefault(); const f = e.target.elements.pin;
+  if (f.value === DEMO_PIN) { setUnlocked(true); $("#pinErr").textContent = ""; } else $("#pinErr").textContent = "Wrong PIN. Try again.";
+  f.value = ""; render();
+});
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault(); const f = e.target.elements, err = $("#loginErr"), btn = e.target.querySelector("button");
+  if (!sb) { err.textContent = "Cannot reach Supabase. Check your connection and reload."; return; }
+  err.textContent = ""; btn.disabled = true;
+  try {
+    const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value }));
+    if (error) throw error;
+    f.password.value = ""; setUnlocked(true); await applySession(data.session, true);
+  } catch (x) { err.textContent = x.message; }
+  finally { btn.disabled = false; }
+});
+$("#settingsForm").addEventListener("input", () => settingsDirty = true);
+$("#settingsForm").addEventListener("submit", async e => {
+  e.preventDefault(); const f = e.target.elements;
+  const s = { cafe_name: f.cafe_name.value.trim(), tagline: f.tagline.value.trim(), instagram_url: f.instagram_url.value.trim(), gst_percent: Math.round(Number(f.gst_percent.value) * 100) / 100 };
+  if (!s.cafe_name || !/^https?:\/\//i.test(s.instagram_url) || !(s.gst_percent >= 0 && s.gst_percent <= 28)) return toast("Check the name, https:// link and GST (0–28).");
+  if (await save(() => api().saveSettings(s), "Settings saved")) { settingsDirty = false; render(); }
+});
+function openItem(id) {
+  const f = $("#itemForm"), m = S.menu.find(x => x.id === id);
+  f.reset(); f.dataset.id = m ? m.id : "";
+  $("#itemTitle").textContent = m ? "Edit item" : "Add item";
+  f.elements.category.innerHTML = categories().map(c => `<option>${esc(c)}</option>`).join("");
+  f.elements.is_available.checked = m ? m.is_available : true;
+  if (m) ["name", "category", "price", "description", "dietary"].forEach(k => f.elements[k].value = m[k]);
+  $("#itemDlg").showModal();
+}
+$("#itemForm").addEventListener("submit", async e => {
+  e.preventDefault(); const f = e.target.elements;
+  const item = { name: f.name.value.trim(), category: f.category.value, price: Math.round(Number(f.price.value) * 100) / 100, description: f.description.value.trim(), dietary: f.dietary.value, is_available: f.is_available.checked };
+  if (!item.name || !(item.price > 0)) return toast("Enter a name and a price above ₹0.");
+  if (e.target.dataset.id) item.id = e.target.dataset.id;
+  const btn = e.target.querySelector(".primary"); if (btn.disabled) return; btn.disabled = true;
+  if (await save(() => api().saveItem(item), "Menu updated")) $("#itemDlg").close();
+  btn.disabled = false;
+});
+
+/* ---------- RawBT (Android): plain ESC/POS text sent to the RawBT app ---------- */
+const plain = v => String(v ?? "").replace(/₹/g, "Rs.").replace(/[·–—]/g, "-").replace(/×/g, "x").replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+  .normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").replace(/[^\x20-\x7e]/g, "?").trim();
+function wrap(text, cols) {
+  const out = []; let line = "";
+  for (let word of plain(text).split(" ")) {
+    while (word.length > cols) { if (line) { out.push(line); line = ""; } out.push(word.slice(0, cols)); word = word.slice(cols); }
+    if (!line) line = word; else if (line.length + 1 + word.length <= cols) line += " " + word; else { out.push(line); line = word; }
+  }
+  if (line) out.push(line);
+  return out;
+}
+function escpos(o, kind) {
+  const cols = width === "58" ? 32 : 48, rule = "-".repeat(cols);
+  let t = "\x1b@";
+  const put = (s = "", { center = false, bold = false, size = 0 } = {}) => {   // size: 0 normal, 1 tall, 0x11 double
+    t += "\x1ba" + (center ? "\x01" : "\x00") + "\x1bE" + (bold ? "\x01" : "\x00") + "\x1d!" + String.fromCharCode(size);
+    (s ? wrap(s, size === 0x11 ? cols / 2 : cols) : [""]).forEach(l => t += l + "\n");
+    t += "\x1bE\x00\x1d!\x00\x1ba\x00";
+  };
+  const pair = (l, r) => put0(plain(l).padEnd(cols - r.length).slice(0, cols - r.length) + r);
+  const put0 = s => t += s + "\n";   // already laid out, keep the spacing
+  const d = new Date(o.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const where = o.order_type === "dine-in" ? "DINE-IN - TABLE " + o.table_or_customer : "TAKEAWAY - " + o.table_or_customer;
+  put(S.settings.cafe_name, { center: true, bold: true, size: 1 });
+  if (kind === "kot") {
+    put("*** KOT ***", { center: true, bold: true, size: 0x11 });
+    if (o.status === "Cancelled") put("CANCELLED", { center: true, bold: true, size: 0x11 });
+    put(rule); put("#" + o.order_code, { bold: true, size: 0x11 }); put(d); put(where, { bold: true, size: 1 }); put(rule);
+    o.items_json.forEach(l => { put(l.qty + " x " + l.name, { bold: true, size: 1 }); if (l.note) put(">> " + l.note, { bold: true, size: 1 }); });
+    if (o.order_note) { put(rule); put("NOTE: " + o.order_note, { bold: true, size: 1 }); }
+    put(rule);
+  } else {
+    const b = bill(o);
+    put(CAFE_INFO.address, { center: true }); put(CAFE_INFO.phone, { center: true });
+    if (CAFE_INFO.gstin) put("GSTIN: " + CAFE_INFO.gstin, { center: true });
+    put(rule); put("Order: #" + o.order_code); put(d); put(where); put(rule);
+    const nameCols = cols - 15;
+    put0("Item".padEnd(nameCols) + "Qty".padStart(4) + "Amt".padStart(11));
+    o.items_json.forEach(l => wrap(l.name, nameCols).forEach((n, i) => put0(i ? n : n.padEnd(nameCols) + String(l.qty).padStart(4) + (paise(l.price) * l.qty / 100).toFixed(2).padStart(11))));
+    put(rule);
+    pair("Subtotal", Number(o.subtotal).toFixed(2)); pair("CGST " + b.half + "%", b.cgst); pair("SGST " + b.half + "%", b.sgst);
+    if (b.off) pair("Round off", b.off);
+    t += "\x1bE\x01\x1d!\x01"; pair("TOTAL", "Rs." + b.rounded); t += "\x1bE\x00\x1d!\x00";
+    put(rule);
+    if (pstat(o) === "Paid") { put("PAID" + (o.payment_method ? " - " + o.payment_method.toUpperCase() : ""), { center: true, bold: true, size: 1 }); put(rule); }
+    else if (UPI_OK) {
+      put("Scan to pay by UPI", { center: true });
+      const link = upiLink(o), n = link.length + 3;
+      t += "\x1ba\x01\x1d(k\x04\x00" + "1A2\x00" + "\x1d(k\x03\x00" + "1C" + String.fromCharCode(width === "58" ? 5 : 6) + "\x1d(k\x03\x00" + "1E1" +
+           "\x1d(k" + String.fromCharCode(n & 255, n >> 8) + "1P0" + link + "\x1d(k\x03\x00" + "1Q0" + "\n\x1ba\x00";
+      put("Rs." + b.rounded, { center: true, bold: true, size: 1 }); put(rule);
+    } put("Thank you for giving in to temptation.", { center: true }); put("Visit again!", { center: true });
+  }
+  return t + "\x1bd\x04\x1dV\x42\x00";   // feed, then cut (ignored by printers without a cutter)
+}
+function sendToRawBT(data) {
+  const a = document.createElement("a");
+  a.href = "intent:base64," + btoa(data) + "#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function bill(o) {
+  const gp = paise(o.gst_amount), c = Math.round(gp / 2), exact = paise(o.total), rounded = Math.round(exact / 100) * 100, off = (rounded - exact) / 100;
+  return { half: Number(o.gst_percent) / 2, cgst: (c / 100).toFixed(2), sgst: ((gp - c) / 100).toFixed(2), rounded: rounded / 100, off: off ? (off > 0 ? "+" : "") + off.toFixed(2) : "" };
+}
+
+/* ---------- printing ---------- */
+function payPrint(o, b) {
+  if (pstat(o) === "Paid") return `<div class="c big">PAID${o.payment_method ? " · " + esc(o.payment_method) : ""}</div><hr>`;
+  const svg = UPI_OK ? qrSvg(upiLink(o)) : "";
+  return svg ? `<div class="c">Scan to pay by UPI<div class="qr">${svg}</div><b>₹${b.rounded}</b></div><hr>` : "";
+}
+function printTicket(o, kind) {
+  if (method === "rawbt") return sendToRawBT(escpos(o, kind));
+  const s = S.settings, d = new Date(o.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const where = o.order_type === "dine-in" ? "DINE-IN · TABLE " + o.table_or_customer : "TAKEAWAY · " + o.table_or_customer;
+  let h = `<h1>${esc(s.cafe_name)}</h1>`;
+  if (kind === "kot") {
+    h += `<div class="c big">*** KOT ***</div>${o.status === "Cancelled" ? `<div class="c big">CANCELLED</div>` : ""}<hr><div class="big">#${esc(o.order_code)}</div><div>${esc(d)}</div><div class="big">${esc(where)}</div><hr>
+      <table><colgroup><col style="width:18%"><col></colgroup>${o.items_json.map(l => `<tr class="big"><td>${l.qty}×</td><td>${esc(l.name)}${l.note ? `<br>&gt;&gt; ${esc(l.note)}` : ""}</td></tr>`).join("")}</table>
+      ${o.order_note ? `<hr><div class="big">NOTE: ${esc(o.order_note)}</div>` : ""}<hr>`;
+  } else {
+    const b = bill(o);
+    const line = (a, b) => `<tr><td colspan="2">${a}</td><td class="n">${b}</td></tr>`;
+    h += `<div class="c">${esc(CAFE_INFO.address)}<br>${esc(CAFE_INFO.phone)}${CAFE_INFO.gstin ? "<br>GSTIN: " + esc(CAFE_INFO.gstin) : ""}</div><hr>
+      <div>Order: #${esc(o.order_code)}</div><div>${esc(d)}</div><div>${esc(where)}</div><hr>
+      <table><colgroup><col><col style="width:13%"><col style="width:30%"></colgroup>
+      <tr><th>Item</th><th>Qty</th><th class="n">Amt</th></tr>
+      ${o.items_json.map(l => `<tr><td>${esc(l.name)}</td><td>${l.qty}</td><td class="n">${(paise(l.price) * l.qty / 100).toFixed(2)}</td></tr>`).join("")}
+      <tr><td colspan="3"><hr></td></tr>
+      ${line("Subtotal", Number(o.subtotal).toFixed(2))}${line(`CGST ${b.half}%`, b.cgst)}${line(`SGST ${b.half}%`, b.sgst)}
+      ${b.off ? line("Round off", b.off) : ""}
+      <tr class="big"><td colspan="2">TOTAL</td><td class="n">₹${b.rounded}</td></tr></table><hr>
+      ${payPrint(o, b)}
+      <div class="c">Thank you for giving in to temptation.<br>Visit again!</div>`;
+  }
+  const p = $("#print"); p.className = "w" + width; p.innerHTML = h;
+  document.body.classList.add("ticket");
+  void p.offsetHeight;   // lay out before the print dialog opens
+  window.print();
+}
+
+/* ---------- table QR codes ---------- */
+let qrTables = [];
+function parseTables(text) {
+  const out = [];
+  for (const tok of text.split(",").map(s => s.trim()).filter(Boolean)) {
+    const r = tok.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (r) { for (let i = Number(r[1]); i <= Number(r[2]) && out.length <= 100; i++) out.push(String(i)); }
+    else out.push(tok);
+  }
+  return [...new Set(out)];
+}
+function tableUrl(base, t) { const u = new URL(base); u.searchParams.set("table", t); u.hash = ""; return u.href; }
+function tableCard(base, t) { return `<div class="qrcard"><b>Table ${esc(t)}</b><div class="qrbox">${qrSvg(tableUrl(base, t))}</div><div>Scan to order</div></div>`; }
+$("#qrForm").elements.base.value = store.get("bt_qrbase", "") || new URL("index.html", location.href).href.split("?")[0].split("#")[0];
+$("#qrForm").addEventListener("submit", e => {
+  e.preventDefault(); const f = e.target.elements, err = $("#qrErr");
+  err.textContent = ""; qrTables = parseTables(f.tables.value);
+  let base = f.base.value.trim();
+  try { base = new URL(base).href; } catch (x) { err.textContent = "Enter the full address, starting with https://"; return; }
+  if (!qrTables.length) { err.textContent = "Enter at least one table."; return; }
+  if (qrTables.length > 100) { err.textContent = "Please make 100 tables or fewer at a time."; return; }
+  const bad = qrTables.find(t => !TABLE_RE.test(t));
+  if (bad) { err.textContent = "\"" + bad + "\" is not allowed. Use up to 10 letters, numbers, spaces or dashes."; return; }
+  if (typeof qrcode !== "function") { err.textContent = "QR library did not load. Check the internet connection and reload."; return; }
+  if (/^https?:\/\/(localhost|127\.|192\.168\.|10\.)/i.test(base)) toast("This address only works on your own network. Use your live website address.");
+  store.set("bt_qrbase", base); f.base.value = base;
+  $("#qrOut").innerHTML = qrTables.map(t => tableCard(base, t)).join("");
+  $("#qrPrint").hidden = false;
+});
+const TABLE_RE = /^[A-Za-z0-9 -]{1,10}$/;
+function printQrSheet() {
+  if (!qrTables.length) return;
+  const base = $("#qrForm").elements.base.value.trim();
+  const p = $("#print"); p.className = "sheet";
+  p.innerHTML = `<h1>${esc(S.settings.cafe_name)}: table QR codes</h1><div class="qrgrid">${qrTables.map(t => tableCard(base, t)).join("")}</div>`;
+  document.body.classList.add("ticket");
+  void p.offsetHeight;
+  window.print();
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", async e => {
+  if (soundOn) audio();   // browsers only allow sound after a tap
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const { act, id } = b.dataset;
+  if (act === "closeDlg") b.closest("dialog").close();
+  else if (act === "home") location.href = "index.html";
+  else if (act === "sound") { soundOn = !soundOn; store.set("bt_sound", soundOn); render(); if (soundOn) chime(); }
+  else if (act === "method") { method = method === "rawbt" ? "browser" : "rawbt"; store.set("bt_method", method); render(); if (method === "rawbt") toast("Install the RawBT app on this Android device and pair your printer in it."); }
+  else if (act === "width") { width = width === "80" ? "58" : "80"; store.set("bt_width", width); render(); }
+  else if (!unlocked()) return;   // everything below is staff only
+  else if (act === "pinToggle") { pinOn = !pinOn; store.set("bt_pin", pinOn); setUnlocked(true); render(); }
+  else if (act === "lock") { setUnlocked(false); render(); }
+  else if (act === "signout") { try { await sb.auth.signOut(); } catch (x) {} setUnlocked(false); applySession(null); }
+  else if (act === "tab") { deskTab = b.dataset.tab; settingsDirty = false; render(); }
+  else if (act === "status") {
+    const to = b.dataset.to, o = S.orders.find(x => x.id === id);
+    if (!o || (to === "Cancelled" && !confirm("Cancel order #" + o.order_code + "?"))) return;
+    if (to === "Completed" && pstat(o) === "Unpaid" && !confirm("Order #" + o.order_code + " is not marked paid. Complete it anyway?")) return;
+    b.disabled = true;
+    if (!(await save(() => api().setStatus(id, to)))) b.disabled = false;
+  }
+  else if (act === "pay" || act === "unpay") {
+    const o = S.orders.find(x => x.id === id); if (!o) return;
+    if (act === "unpay" && !confirm("Mark order #" + o.order_code + " as unpaid?")) return;
+    b.disabled = true;
+    const ok = await save(() => api().setPayment(id, act === "pay" ? "Paid" : "Unpaid", act === "pay" ? b.dataset.method : ""), act === "pay" ? "Order #" + o.order_code + " marked paid" : null);
+    if (ok) { const dlg = b.closest("dialog"); if (dlg) dlg.close(); } else b.disabled = false;
+  }
+  else if (act === "upiqr") {
+    const o = S.orders.find(x => x.id === id); if (!o || !UPI_OK) return;
+    const svg = qrSvg(upiLink(o));
+    $("#upiDlg").innerHTML = `<h3>Scan to pay</h3><div><b style="font-size:1.6rem">${money(payable(o))}</b></div><div>Order #${esc(o.order_code)} · ${esc(who(o))}</div>
+      ${svg ? `<div class="qrbox">${svg}</div>` : `<p class="err">QR library did not load. Check the internet connection.</p>`}
+      <div style="font-size:.85rem;color:var(--mute)">${esc(UPI_ID)}</div>
+      <p class="row"><button type="button" data-act="closeDlg">Close</button><button class="primary" data-act="pay" data-id="${esc(o.id)}" data-method="UPI">Payment received · UPI</button></p>`;
+    $("#upiDlg").showModal();
+  }
+  else if (act === "printQr") printQrSheet();
+  else if (act === "kot" || act === "bill") { const o = S.orders.find(x => x.id === id); if (o) printTicket(o, act); }
+  else if (act === "walkin") { walk = {}; $("#walkForm").reset(); $("#walkErr").textContent = ""; $("#walkWhoLabel").textContent = "Table number"; renderWalk(); $("#walkDlg").showModal(); }
+  else if (act === "walkQty") {
+    const w = walk[id] || { qty: 0, note: "" };
+    w.qty = Math.max(0, Math.min(50, w.qty + Number(b.dataset.d)));
+    if (w.qty) walk[id] = w; else delete walk[id];
+    renderWalk();
+  }
+  else if (act === "editItem") openItem(id);
+  else if (act === "delItem") { const m = S.menu.find(x => x.id === id); if (m && confirm("Delete " + m.name + " from the menu?")) await save(() => api().deleteItem(id), "Item deleted"); }
+  else if (act === "reset") {
+    const sure = CLOUD ? prompt("This permanently deletes ALL cloud orders. Type RESET to continue.") === "RESET" : confirm("Delete all demo orders and restore the sample menu?");
+    if (sure) { settingsDirty = false; known = null; await save(() => api().reset(), "Demo data reset"); }
+  }
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.id === "walkSearch") renderWalk();
+  else if (t.dataset.wnote && walk[t.dataset.wnote]) walk[t.dataset.wnote].note = t.value;
+});
+document.addEventListener("change", e => {
+  if (e.target.name !== "type") return;
+  const dine = e.target.value === "dine-in";
+  $("#walkWhoLabel").textContent = dine ? "Table number" : "Customer name";
+  e.target.form.elements.who.value = "";
+});
+/* keep the counter screen awake, so orders are not missed */
+const stayAwake = () => { if (!document.hidden && navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); };
+document.addEventListener("visibilitychange", stayAwake); document.addEventListener("click", stayAwake, { once: true }); stayAwake();
+setInterval(() => $$("[data-since]").forEach(e => e.textContent = elapsed(e.dataset.since)), 1000);
+
+render();
+start();
+</script>
+</body>
+</html>
