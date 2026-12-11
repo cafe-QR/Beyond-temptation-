@@ -1,0 +1,184 @@
+-- Beyond Temptation: run this whole file once in Supabase > SQL Editor. Safe to run again.
+
+create table if not exists public.menu_items (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 80),
+  category text not null,
+  price numeric(10,2) not null check (price > 0),
+  description text not null default '',
+  dietary text not null default 'veg' check (dietary in ('veg','egg','nonveg')),
+  is_available boolean not null default true,
+  sort_order int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create sequence if not exists public.order_code_seq start 101;
+
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(),
+  order_code text not null unique,
+  order_type text not null check (order_type in ('dine-in','takeaway')),
+  table_or_customer text not null,
+  phone text not null default '',
+  items_json jsonb not null,
+  order_note text not null default '',
+  subtotal numeric(10,2) not null,
+  gst_percent numeric(5,2) not null,
+  gst_amount numeric(10,2) not null,
+  total numeric(10,2) not null,
+  status text not null default 'New' check (status in ('New','Preparing','Ready','Completed','Cancelled')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.cafe_settings (
+  id int primary key default 1 check (id = 1),
+  cafe_name text not null default 'Beyond Temptation',
+  tagline text not null default 'Slow coffee, hot chai and a little indulgence.',
+  instagram_url text not null default 'https://instagram.com/beyondtemptation',
+  gst_percent numeric(5,2) not null default 5 check (gst_percent between 0 and 28),
+  updated_at timestamptz not null default now()
+);
+
+-- Only users listed here can see orders or change anything.
+create table if not exists public.staff (
+  user_id uuid primary key references auth.users(id) on delete cascade
+);
+
+create or replace function public.is_staff() returns boolean
+language sql stable security definer set search_path = public
+as $$ select exists (select 1 from public.staff where user_id = auth.uid()) $$;
+
+alter table public.menu_items    enable row level security;
+alter table public.orders        enable row level security;
+alter table public.cafe_settings enable row level security;
+alter table public.staff         enable row level security;
+
+drop policy if exists menu_read      on public.menu_items;
+drop policy if exists menu_staff     on public.menu_items;
+drop policy if exists settings_read  on public.cafe_settings;
+drop policy if exists settings_staff on public.cafe_settings;
+drop policy if exists orders_read    on public.orders;
+drop policy if exists orders_update  on public.orders;
+
+create policy menu_read      on public.menu_items    for select using (true);
+create policy menu_staff     on public.menu_items    for all to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy settings_read  on public.cafe_settings for select using (true);
+create policy settings_staff on public.cafe_settings for all to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy orders_read    on public.orders        for select to authenticated using (public.is_staff());
+create policy orders_update  on public.orders        for update to authenticated using (public.is_staff()) with check (public.is_staff());
+
+grant usage on schema public to anon, authenticated;
+grant select on public.menu_items, public.cafe_settings to anon, authenticated;
+grant insert, update, delete on public.menu_items, public.cafe_settings to authenticated;
+grant select, update on public.orders to authenticated;
+
+-- Customers can only create orders through this function.
+-- Prices and GST come from the database, so they cannot be tampered with in the browser.
+create or replace function public.place_order(
+  p_id uuid, p_type text, p_who text, p_phone text, p_note text, p_items jsonb
+) returns public.orders
+language plpgsql security definer set search_path = public
+as $$
+declare
+  o public.orders;
+  line jsonb;
+  m public.menu_items;
+  q int;
+  lines jsonb := '[]'::jsonb;
+  sub numeric(10,2) := 0;
+  pct numeric(5,2);
+  gst numeric(10,2);
+begin
+  select * into o from public.orders where id = p_id;
+  if found then return o; end if;   -- a retried request never creates a duplicate
+
+  if p_type is null or p_type not in ('dine-in','takeaway') then raise exception 'Choose Dine-In or Takeaway'; end if;
+  if coalesce(trim(p_who),'') = '' or char_length(p_who) > 60 then raise exception 'Table number or name is required'; end if;
+  if char_length(coalesce(p_phone,'')) > 15 or char_length(coalesce(p_note,'')) > 200 then raise exception 'Phone or note is too long'; end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'array' then raise exception 'Your cart is empty'; end if;
+  if jsonb_array_length(p_items) not between 1 and 40 then raise exception 'An order needs 1 to 40 items'; end if;
+
+  for line in select * from jsonb_array_elements(p_items) loop
+    q := (line->>'qty')::int;
+    if q is null or q not between 1 and 50 then raise exception 'Quantity must be 1 to 50'; end if;
+    select * into m from public.menu_items where id = (line->>'id')::uuid and is_available;
+    if not found then raise exception 'An item in your cart is no longer available'; end if;
+    sub := sub + m.price * q;
+    lines := lines || jsonb_build_object('id', m.id, 'name', m.name, 'price', m.price, 'qty', q,
+                                         'dietary', m.dietary, 'note', left(coalesce(line->>'note',''), 120));
+  end loop;
+
+  select gst_percent into pct from public.cafe_settings where id = 1;
+  pct := coalesce(pct, 5);
+  gst := round(sub * pct / 100, 2);
+
+  insert into public.orders (id, order_code, order_type, table_or_customer, phone, items_json, order_note,
+                             subtotal, gst_percent, gst_amount, total)
+  values (p_id, 'BT-' || nextval('public.order_code_seq'), p_type, trim(p_who), coalesce(p_phone,''), lines,
+          coalesce(p_note,''), sub, pct, gst, sub + gst)
+  returning * into o;
+  return o;
+end $$;
+
+create or replace function public.seed_menu() returns void
+language sql security definer set search_path = public
+as $$
+  insert into public.menu_items (name, category, price, description, dietary, sort_order) values
+  ('Masala Chai','Hot Coffees & Chai',60,'Assam tea simmered with ginger and cardamom','veg',1),
+  ('South Indian Filter Coffee','Hot Coffees & Chai',90,'Chicory blend, frothed in a steel tumbler','veg',2),
+  ('Cappuccino','Hot Coffees & Chai',160,'Double shot with velvety milk foam','veg',3),
+  ('Jaggery Latte','Hot Coffees & Chai',180,'Espresso, steamed milk and palm jaggery','veg',4),
+  ('Classic Cold Coffee','Cold Brews & Shakes',170,'Thick, chilled and blended with ice cream','veg',5),
+  ('Orange Cold Brew','Cold Brews & Shakes',210,'18-hour brew with fresh orange','veg',6),
+  ('Alphonso Mango Shake','Cold Brews & Shakes',190,'Mango pulp, milk and a scoop of vanilla','veg',7),
+  ('Rose Falooda Shake','Cold Brews & Shakes',200,'Rose, basil seeds and vermicelli','veg',8),
+  ('Bombay Masala Toastie','All-Day Bites',150,'Potato, chutney and cheese, grilled crisp','veg',9),
+  ('Peri Peri Fries','All-Day Bites',130,'Crisp fries tossed in peri peri masala','veg',10),
+  ('Masala Cheese Omelette','All-Day Bites',160,'Three eggs, onion, chilli, buttered pav','egg',11),
+  ('Chicken Tikka Sandwich','All-Day Bites',230,'Smoky tikka, mint mayo, sourdough','nonveg',12),
+  ('Belgian Chocolate Brownie','Desserts & Bakes',160,'Warm, fudgy, made with egg','egg',13),
+  ('Eggless Biscoff Cheesecake','Desserts & Bakes',240,'Chilled, creamy, biscuit base','veg',14),
+  ('Gulab Jamun Tres Leches','Desserts & Bakes',220,'Eggless milk cake topped with gulab jamun','veg',15),
+  ('Butter Croissant','Desserts & Bakes',140,'Flaky, baked every morning','egg',16);
+$$;
+
+-- "Reset Demo Data" button (staff only): erases ALL orders and restores the sample menu.
+create or replace function public.reset_demo() returns void
+language plpgsql security definer set search_path = public
+as $$
+begin
+  if not public.is_staff() then raise exception 'Staff only'; end if;
+  delete from public.orders where true;
+  delete from public.menu_items where true;
+  perform setval('public.order_code_seq', 101, false);
+  perform public.seed_menu();
+  update public.cafe_settings set gst_percent = 5, updated_at = now() where id = 1;
+end $$;
+
+revoke all on function public.seed_menu() from public, anon, authenticated;
+revoke all on function public.reset_demo() from public, anon;
+grant execute on function public.reset_demo() to authenticated;
+grant execute on function public.is_staff() to anon, authenticated;
+grant execute on function public.place_order(uuid,text,text,text,text,jsonb) to anon, authenticated;
+
+insert into public.cafe_settings (id) values (1) on conflict (id) do nothing;
+do $$ begin
+  if not exists (select 1 from public.menu_items) then perform public.seed_menu(); end if;
+end $$;
+
+-- Realtime
+do $$
+declare t text;
+begin
+  foreach t in array array['orders','menu_items','cafe_settings'] loop
+    if not exists (select 1 from pg_publication_tables
+                   where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
+
+-- LAST STEP (after creating your staff user under Authentication > Users):
+-- put that user's email below, remove the leading "--", and run just these two lines.
+-- insert into public.staff (user_id) select id from auth.users where email = 'you@example.com'
+--   on conflict do nothing;
