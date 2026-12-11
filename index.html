@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Beyond Temptation — Cafe</title>
+<meta name="theme-color" content="#2b1a12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="cafe.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="cafe-192.png">
 <script src="config.js"></script>
 <script src="qr.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
@@ -633,6 +639,9 @@ $("#year").textContent = new Date().getFullYear();
 addEventListener("storage", checkStatus);
 render();
 start().then(checkStatus);
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("./sw.js").catch(error => console.error("Service worker registration failed:", error));
+}
 </script>
 </body>
 </html>
