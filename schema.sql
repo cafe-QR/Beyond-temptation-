@@ -30,19 +30,6 @@ create table if not exists public.orders (
   created_at timestamptz not null default now()
 );
 
--- Payment tracking. Staff mark an order paid at the counter; customers cannot change it.
-alter table public.orders add column if not exists payment_status text not null default 'Unpaid';
-alter table public.orders add column if not exists payment_method text not null default '';
-alter table public.orders add column if not exists paid_at timestamptz;
-do $$ begin
-  if not exists (select 1 from pg_constraint where conname = 'orders_payment_status_chk') then
-    alter table public.orders add constraint orders_payment_status_chk check (payment_status in ('Unpaid','Paid'));
-  end if;
-  if not exists (select 1 from pg_constraint where conname = 'orders_payment_method_chk') then
-    alter table public.orders add constraint orders_payment_method_chk check (payment_method in ('','Cash','UPI','Card'));
-  end if;
-end $$;
-
 create table if not exists public.cafe_settings (
   id int primary key default 1 check (id = 1),
   cafe_name text not null default 'Beyond Temptation',
@@ -174,6 +161,12 @@ grant execute on function public.reset_demo() to authenticated;
 grant execute on function public.is_staff() to anon, authenticated;
 grant execute on function public.place_order(uuid,text,text,text,text,jsonb) to anon, authenticated;
 
+-- Lets a customer's phone follow its own order. Needs the order's random id, returns only the status.
+create or replace function public.order_status(p_id uuid) returns text
+language sql stable security definer set search_path = public
+as $$ select status from public.orders where id = p_id $$;
+grant execute on function public.order_status(uuid) to anon, authenticated;
+
 insert into public.cafe_settings (id) values (1) on conflict (id) do nothing;
 do $$ begin
   if not exists (select 1 from public.menu_items) then perform public.seed_menu(); end if;
@@ -190,6 +183,61 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Everything in upgrade.sql
+
+alter table public.menu_items    add column if not exists image_url text not null default '';
+alter table public.cafe_settings add column if not exists upi_id    text not null default '';
+
+drop policy if exists orders_delete on public.orders;
+create policy orders_delete on public.orders for delete to authenticated using (public.is_staff());
+grant delete on public.orders to authenticated;
+
+-- Photo storage: anyone can view, only staff can upload or remove.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('menu', 'menu', true, 524288, array['image/jpeg'])
+on conflict (id) do update set public = true, file_size_limit = 524288, allowed_mime_types = array['image/jpeg'];
+
+drop policy if exists menu_photo_read   on storage.objects;
+drop policy if exists menu_photo_add    on storage.objects;
+drop policy if exists menu_photo_remove on storage.objects;
+create policy menu_photo_read   on storage.objects for select to authenticated using (bucket_id = 'menu' and public.is_staff());
+create policy menu_photo_add    on storage.objects for insert to authenticated with check (bucket_id = 'menu' and public.is_staff());
+create policy menu_photo_remove on storage.objects for delete to authenticated using (bucket_id = 'menu' and public.is_staff());
+
+-- Payment tracking. Only staff can mark an order paid.
+alter table public.orders add column if not exists payment_status text not null default 'Unpaid';
+alter table public.orders add column if not exists payment_method text not null default '';
+alter table public.orders add column if not exists paid_at timestamptz;
+alter table public.orders drop constraint if exists orders_payment_status_chk;
+alter table public.orders add  constraint orders_payment_status_chk check (payment_status in ('Unpaid','Paid'));
+alter table public.orders drop constraint if exists orders_payment_method_chk;
+alter table public.orders add  constraint orders_payment_method_chk check (payment_method in ('','Cash','UPI','Card'));
+
+-- A takeaway order cannot move forward until it is paid.
+create or replace function public.require_takeaway_payment() returns trigger
+language plpgsql set search_path = public
+as $$
+begin
+  if new.order_type = 'takeaway' and new.payment_status <> 'Paid'
+     and new.status is distinct from old.status and new.status in ('Preparing','Ready','Completed') then
+    raise exception 'Takeaway orders must be paid first';
+  end if;
+  return new;
+end $$;
+drop trigger if exists takeaway_payment on public.orders;
+create trigger takeaway_payment before update on public.orders for each row execute function public.require_takeaway_payment();
+
+-- Lets a customer's phone follow its own order. Needs the order's random id, returns one word.
+create or replace function public.order_status(p_id uuid) returns text
+language sql stable security definer set search_path = public
+as $$ select status from public.orders where id = p_id $$;
+create or replace function public.order_paid(p_id uuid) returns text
+language sql stable security definer set search_path = public
+as $$ select payment_status from public.orders where id = p_id $$;
+grant execute on function public.order_status(uuid), public.order_paid(uuid) to anon, authenticated;
+
+notify pgrst, 'reload schema';
 
 -- LAST STEP (after creating your staff user under Authentication > Users):
 -- put that user's email below, remove the leading "--", and run just these two lines.

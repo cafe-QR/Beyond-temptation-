@@ -8,6 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#2b1a12">
 <script src="config.js"></script>
+<script src="qr.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{--ink:#2b1a12;--cream:#fbf5ea;--card:#fffdf8;--line:#e7d9c3;--terra:#a94a28;--gold:#c9962f;--mute:#7a6556;--green:#1f7a45;--red:#a32d23}
@@ -87,20 +88,46 @@ dialog::backdrop{background:#1a0f0aaa}
 .mrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0}
 .mrow .grow{flex:1;min-width:180px}
 .cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
-.qrsvg{display:block;width:100%;height:auto}
-.qrbox{width:210px;max-width:100%;margin:10px auto;background:#fff;padding:6px;border-radius:10px;border:1px solid var(--line)}
-.pay{margin:14px 0;text-align:center}
-.pay summary{cursor:pointer;font-weight:600;margin-top:8px}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.7rem 1.1rem;border-radius:12px;z-index:50;max-width:90%;text-align:center}
+#print{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:430px){.hide-sm{display:none}}
 .payrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
 .payrow button{padding:.3rem .65rem;font-size:.8rem}
 .qrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
 .qrcard{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;background:#fff}
 .qrcard b{display:block;font-size:1.05rem}
-#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.7rem 1.1rem;border-radius:12px;z-index:50;max-width:90%;text-align:center}
-#print{display:none}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-@media (max-width:430px){.hide-sm{display:none}}
 @media (max-width:600px){#counter .nav{position:static}.nav button{padding:.35rem .7rem;font-size:.85rem}.nav .brand{width:100%}}
+
+/* ---- polish ---- */
+.photo{display:block;width:calc(100% + 32px);margin:-16px -16px 6px;aspect-ratio:4/3;object-fit:cover;border-radius:15px 15px 0 0;background:#f0e3cd}
+.qrbox{width:min(240px,100%);margin:10px auto}
+.qrbox svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
+.pay{text-align:center;border-top:1px dashed var(--line);margin-top:14px;padding-top:12px}
+body{-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,.btn{transition:transform .12s,box-shadow .2s,background-color .2s;min-height:42px}
+button:not(:disabled):hover,.btn:hover{box-shadow:0 4px 14px #2b1a1224}
+button:not(:disabled):active,.btn:active{transform:scale(.96)}
+input,select,textarea{font-size:16px;transition:border-color .2s,box-shadow .2s}
+input:focus,textarea:focus,select:focus{border-color:var(--terra);box-shadow:0 0 0 3px #a94a2826;outline:0}
+.card{box-shadow:0 1px 2px #2b1a120d,0 8px 24px #2b1a120a}
+#toast{animation:rise .2s ease-out}
+dialog[open]{animation:pop .2s ease-out}
+@keyframes rise{from{opacity:0;margin-bottom:-10px}}
+@keyframes pop{from{opacity:0;transform:translateY(14px)}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.stats .card{padding:10px 14px}
+.stats b{display:block;font:700 1.5rem Fraunces,Georgia,serif}
+.stats small{color:var(--mute);font-weight:600}
+.board{display:grid;gap:14px;grid-template-columns:repeat(3,1fr);align-items:start}
+.col{background:#f1e5d0;border-radius:18px;padding:10px;display:grid;gap:10px}
+.col h2{font-size:1.1rem;margin:2px 6px}
+.col p{margin:0 6px;color:var(--mute)}
+.order.New{background:#fff6ee}
+.late{color:var(--red)}
+.actions button:first-child{flex:1 1 100%;padding:.75rem}
+.actions .primary,.actions .dark{font-size:1rem}
+@media (max-width:860px){.board{grid-template-columns:1fr}}
 @page{margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important}
@@ -116,13 +143,11 @@ dialog::backdrop{background:#1a0f0aaa}
   #print .n{text-align:right;white-space:nowrap}
   #print .big{font-size:1.4em;font-weight:700}
   #print tr{break-inside:avoid}
-  #print .qr{width:62%;margin:3px auto}
-  #print.sheet{width:auto;font-family:Inter,Arial,sans-serif;font-size:14px;padding:10mm;font-weight:500}
-  #print.sheet h1{font:700 22px Arial,sans-serif;text-align:left;margin:0 0 4mm}
-  #print .qrgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}
-  #print .qrcard{border:1px solid #000;border-radius:6px;padding:4mm;text-align:center;break-inside:avoid}
-  #print .qrcard b{font-size:20px;display:block}
-  #print .qrcard .qrbox{width:100%;border:0;margin:3mm 0;padding:0}
+  body.ticket #print.sheet{width:auto;font-family:Arial,sans-serif;font-size:14px;padding:10mm;font-weight:500}
+  body.ticket #print.sheet h1{font:700 22px Arial,sans-serif;text-align:left;margin:0 0 4mm}
+  #print .qrgrid{grid-template-columns:repeat(3,1fr);gap:8mm}
+  #print .qrcard{border:1px solid #000;padding:4mm;break-inside:avoid}
+  #print .qrcard .qrbox{width:100%;margin:3mm 0}
 }
 </style>
 </head>
@@ -160,11 +185,12 @@ dialog::backdrop{background:#1a0f0aaa}
     </div>
 
     <main id="desk" hidden>
+      <div class="stats" id="stats"></div>
       <div class="row" style="margin:16px 0">
         <div class="tabs" id="deskTabs"></div>
         <button class="primary" data-act="walkin">+ New Walk-In Order</button>
       </div>
-      <div id="ordersView"><div id="orders" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr));margin-bottom:40px"></div></div>
+      <div id="ordersView"><div id="orders" style="margin-bottom:40px"></div></div>
       <div id="manageView" class="cols" style="margin-bottom:40px" hidden>
         <div class="card">
           <div class="row"><h3>Menu</h3><button class="dark" data-act="editItem">+ Add item</button></div>
@@ -176,19 +202,20 @@ dialog::backdrop{background:#1a0f0aaa}
             <label>Cafe name</label><input name="cafe_name" required maxlength="50">
             <label>Tagline</label><input name="tagline" maxlength="140">
             <label>Instagram link</label><input name="instagram_url" type="url" required>
+            <label>UPI ID for payments (empty = use the one in config.js)</label><input name="upi_id" maxlength="80" placeholder="yourshop@okbank" autocapitalize="none" autocomplete="off">
             <label>GST %</label><input name="gst_percent" type="number" min="0" max="28" step="0.01" required>
             <p><button class="primary">Save settings</button></p>
           </form>
           <hr style="border:0;border-top:1px solid var(--line)">
-          <p>Reset removes <b>all orders</b> and restores the sample menu and 5% GST.</p>
-          <button class="danger" data-act="reset">Reset Demo Data</button>
+          <p>Reset removes <b>all real and test orders</b> and restores the sample menu and 5% GST.</p>
+          <button class="danger" data-act="reset">Reset all data</button>
         </div>
         <div class="card" style="grid-column:1/-1">
           <h3>Table QR codes</h3>
-          <p>Each QR opens your menu with that table already filled in. Print them and stick one on every table.</p>
-          <form id="qrForm">
+          <p>Each QR opens your menu with that table already filled in. Print them and put one on every table.</p>
+          <form id="qrForm" novalidate>
             <label>Tables (e.g. 1-12, or 1-8, T9, Garden-1)</label><input name="tables" value="1-10" maxlength="200" autocomplete="off">
-            <label>Customer page address (must be where index.html is hosted)</label><input name="base" type="url" required autocomplete="off">
+            <label>Customer page address</label><input name="base" type="url" autocomplete="off">
             <p class="err" id="qrErr" role="alert"></p>
             <div class="actions"><button class="primary">Generate</button><button type="button" id="qrPrint" data-act="printQr" hidden>Print all</button></div>
           </form>
@@ -199,12 +226,17 @@ dialog::backdrop{background:#1a0f0aaa}
   </div>
 </div>
 
+<dialog id="qrDlg"></dialog>
+
 <dialog id="itemDlg">
   <form id="itemForm">
     <h3 id="itemTitle"></h3>
     <label>Name</label><input name="name" required maxlength="80">
     <label>Category</label><select name="category"></select>
     <label>Price (₹)</label><input name="price" type="number" min="1" max="100000" step="0.01" required>
+    <label>Photo</label><input name="photo" type="file" accept="image/*">
+    <img id="photoPreview" alt="" style="width:140px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin-top:8px" hidden>
+    <p style="margin:4px 0"><button type="button" id="photoRemove" data-act="photoRemove" hidden>Remove photo</button></p>
     <label>Description</label><textarea name="description" maxlength="200" rows="2"></textarea>
     <label>Dietary tag</label><select name="dietary"><option value="veg">Veg</option><option value="egg">Contains Egg</option><option value="nonveg">Non-Veg</option></select>
     <label><input name="is_available" type="checkbox" style="width:auto"> Available to order</label>
@@ -225,13 +257,10 @@ dialog::backdrop{background:#1a0f0aaa}
   </form>
 </dialog>
 
-<dialog id="upiDlg" style="text-align:center"></dialog>
-
 <div id="toast" role="status" hidden></div>
 <div id="print"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 "use strict";
 if (typeof SUPABASE_URL === "undefined") { document.body.innerHTML = "<p style='padding:24px'>config.js is missing or has a typo. Upload it next to this page and check the quotes and commas.</p>"; throw new Error("config.js not loaded"); }
@@ -253,8 +282,16 @@ function totals(lines, pct) {
   const gst = Math.round(sub * Math.round(pct * 100) / 10000);
   return { sub: sub / 100, gst: gst / 100, total: (sub + gst) / 100 };
 }
+const photo = u => /^(https:\/\/|data:image\/)/.test(u || "") ? u : "";
+const rupees = total => Math.round(Number(total));   // the amount asked for, same as the printed bill
+/* UPI ID: the one saved in Menu & Settings, otherwise the one in config.js */
+const upiId = () => [S.settings.upi_id, CAFE_INFO.upi].map(v => String(v || "").trim()).find(v => window.UPI && UPI.valid(v)) || "";
+const upiLink = (total, code) => UPI.link(upiId(), String(CAFE_INFO.upiName || S.settings.cafe_name), rupees(total), code);
+const TABLE_RE = /^[A-Za-z0-9 -]{1,10}$/;
 /* innerHTML that keeps the cursor in a field while live updates arrive */
 function paint(el, html) {
+  if (el._html === html) return;   // nothing changed: do not rebuild (stops photos flickering)
+  el._html = html;
   const a = document.activeElement, keep = a && el.contains(a) && a.id;
   const start = keep ? a.selectionStart : null, end = keep ? a.selectionEnd : null;
   el.innerHTML = html;
@@ -263,27 +300,9 @@ function paint(el, html) {
 let toastTimer;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 4000); }
 
-/* ---------- UPI + QR ---------- */
-const UPI_ID = String(CAFE_INFO.upi || "").trim();
-const UPI_OK = /^[\w.\-]{2,}@[\w.\-]{2,}$/.test(UPI_ID);
-const payable = o => Math.round(paise(o.total) / 100);   // whole rupees, same rounding as the printed bill
-const upiLink = o => "upi://pay?pa=" + UPI_ID + "&pn=" + encodeURIComponent(String(CAFE_INFO.upiName || S.settings.cafe_name).slice(0, 40)) +
-  "&am=" + payable(o).toFixed(2) + "&cu=INR&tn=" + encodeURIComponent("Order " + o.order_code);
-function qrSvg(text) {
-  if (typeof qrcode !== "function") return "";
-  try {
-    const qr = qrcode(0, "M"); qr.addData(text); qr.make();
-    const n = qr.getModuleCount(), m = 2; let d = "";
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
-    const z = n + m * 2;
-    return `<svg class="qrsvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${z} ${z}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${z}" height="${z}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
-  } catch (e) { return ""; }
-}
-const pstat = o => o.payment_status === "Paid" ? "Paid" : "Unpaid";
-
 /* ---------- seed data ---------- */
 const CATS = ["Hot Coffees & Chai", "Cold Brews & Shakes", "All-Day Bites", "Desserts & Bakes"];
-const SEED_SETTINGS = { cafe_name: "Beyond Temptation", tagline: "Slow coffee, hot chai and a little indulgence.", instagram_url: "https://instagram.com/beyondtemptation", gst_percent: 5 };
+const SEED_SETTINGS = { cafe_name: "Beyond Temptation", tagline: "Slow coffee, hot chai and a little indulgence.", instagram_url: "https://instagram.com/beyondtemptation", gst_percent: 5, upi_id: "" };
 const SEED_MENU = [
   [0,"Masala Chai",60,"Assam tea simmered with ginger and cardamom"],
   [0,"South Indian Filter Coffee",90,"Chicory blend, frothed in a steel tumbler"],
@@ -336,12 +355,13 @@ const LocalAPI = {
       });
       const t = totals(lines, d.settings.gst_percent);
       const o = { id: p.p_id, order_code: "BT-" + d.seq++, order_type: p.p_type, table_or_customer: p.p_who, phone: p.p_phone, items_json: lines, order_note: p.p_note,
-        subtotal: t.sub, gst_percent: d.settings.gst_percent, gst_amount: t.gst, total: t.total, status: "New", payment_status: "Unpaid", payment_method: "", paid_at: null, created_at: new Date().toISOString() };
+        subtotal: t.sub, gst_percent: d.settings.gst_percent, gst_amount: t.gst, total: t.total, status: "New", payment_status: "Unpaid", payment_method: "", created_at: new Date().toISOString() };
       d.orders.unshift(o); d.orders = d.orders.slice(0, 300); return o;
     });
   },
+  async setPayment(id, status, method) { writeDB(d => { const o = d.orders.find(x => x.id === id); if (o) { o.payment_status = status; o.payment_method = method; } }); },
+  async deleteOrder(id) { writeDB(d => d.orders = d.orders.filter(o => o.id !== id)); },
   async setStatus(id, status) { writeDB(d => { const o = d.orders.find(x => x.id === id); if (o) o.status = status; }); },
-  async setPayment(id, status, method) { writeDB(d => { const o = d.orders.find(x => x.id === id); if (o) { o.payment_status = status; o.payment_method = method; o.paid_at = status === "Paid" ? new Date().toISOString() : null; } }); },
   async saveItem(item) { writeDB(d => { const i = d.menu.findIndex(m => m.id === item.id); if (i >= 0) d.menu[i] = { ...d.menu[i], ...item }; else d.menu.push({ ...item, id: uuid(), sort_order: Math.max(0, ...d.menu.map(m => m.sort_order)) + 1 }); }); },
   async deleteItem(id) { writeDB(d => d.menu = d.menu.filter(m => m.id !== id)); },
   async saveSettings(s) { writeDB(d => d.settings = s); },
@@ -355,8 +375,19 @@ const staffRows = rows => { if (!rows || !rows.length) throw new Error("Not save
 
 const CloudAPI = {
   async placeOrder(p) { const d = await q(sb.rpc("place_order", p)); return Array.isArray(d) ? d[0] : d; },
-  async setStatus(id, status) { staffRows(await q(sb.from("orders").update({ status }).eq("id", id).select())); },
-  async setPayment(id, status, method) { staffRows(await q(sb.from("orders").update({ payment_status: status, payment_method: method, paid_at: status === "Paid" ? new Date().toISOString() : null }).eq("id", id).select())); },
+  async setStatus(id, status) {
+    staffRows(await q(sb.from("orders").update({ status }).eq("id", id).select()));
+    history = history.map(o => o.id === id ? { ...o, status } : o);
+  },
+  async setPayment(id, status, method) {
+    const change = { payment_status: status, payment_method: method, paid_at: status === "Paid" ? new Date().toISOString() : null };
+    staffRows(await q(sb.from("orders").update(change).eq("id", id).select()));
+    history = history.map(o => o.id === id ? { ...o, ...change } : o);
+  },
+  async deleteOrder(id) {
+    staffRows(await q(sb.from("orders").delete().eq("id", id).select()));
+    history = history.filter(o => o.id !== id);
+  },
   async saveItem(item) {
     const row = { ...item }; delete row.id;
     if (item.id) staffRows(await q(sb.from("menu_items").update(row).eq("id", item.id).select()));
@@ -364,9 +395,19 @@ const CloudAPI = {
   },
   async deleteItem(id) { staffRows(await q(sb.from("menu_items").delete().eq("id", id).select())); },
   async saveSettings(s) { staffRows(await q(sb.from("cafe_settings").update({ ...s, updated_at: new Date().toISOString() }).eq("id", 1).select())); },
-  async reset() { await q(sb.rpc("reset_demo")); }
+  async reset() { await q(sb.rpc("reset_demo")); history = []; }
 };
 const api = () => CLOUD ? CloudAPI : LocalAPI;
+
+/* Older finished orders are downloaded only when staff open those tabs, to save data. */
+let history = [];
+async function loadHistory() {
+  if (!CLOUD || !sb || !S.staff) return;
+  try {
+    history = await q(sb.from("orders").select("*").in("status", ["Completed", "Cancelled"]).order("created_at", { ascending: false }).limit(500));
+    await refresh();
+  } catch (e) { toast("Could not load older orders: " + e.message); }
+}
 
 let busy = false, again = false;
 async function refresh() {
@@ -380,15 +421,16 @@ async function refresh() {
       q(sb.from("cafe_settings").select("*").eq("id", 1))
     ]);
     S.menu = menu.map(m => ({ ...m, price: Number(m.price) }));
-    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent) };
+    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), upi_id: set[0].upi_id || "" };
+    S.hasUpi = "upi_id" in (set[0] || {});
     S.loaded = S.online = true;
     store.set("bt_cache", { menu: S.menu, settings: S.settings });
     if (S.staff) {
       const [open, recent] = await Promise.all([
         q(sb.from("orders").select("*").in("status", ["New", "Preparing", "Ready"]).order("created_at", { ascending: false })),
-        q(sb.from("orders").select("*").order("created_at", { ascending: false }).limit(100))
+        q(sb.from("orders").select("*").gte("created_at", new Date(new Date().setHours(0, 0, 0, 0)).toISOString()).order("created_at", { ascending: false }).limit(1000))
       ]);
-      if (S.staff) setOrders([...new Map([...recent, ...open].map(o => [o.id, o])).values()]);
+      if (S.staff) setOrders([...new Map([...history, ...recent, ...open].map(o => [o.id, o])).values()]);
     } else render();
   } catch (e) { S.online = false; render(); }
   finally { busy = false; if (again) { again = false; refresh(); } }
@@ -426,7 +468,7 @@ async function applySession(session, announce) {
   }
   if (staff === S.staff) return render();
   S.staff = staff;
-  if (!staff) { S.orders = []; known = null; $("#walkDlg").close(); $("#itemDlg").close(); $("#print").innerHTML = ""; document.body.classList.remove("ticket"); }
+  if (!staff) { S.orders = []; history = []; known = null; $("#walkDlg").close(); $("#itemDlg").close(); $("#print").innerHTML = ""; document.body.classList.remove("ticket"); }
   render(); subscribe(); await refresh();
 }
 
@@ -493,12 +535,15 @@ const NEXT = { New: ["Preparing", "Start preparing"], Preparing: ["Ready", "Mark
 const who = o => o.order_type === "dine-in" ? "Table " + o.table_or_customer : o.table_or_customer;
 const elapsed = iso => { const s = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 1000)); const m = Math.floor(s / 60); return m >= 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m + "m " + String(s % 60).padStart(2, "0") + "s"; };
 
+/* payment_status is missing until upgrade.sql has been run, so nothing is enforced before that */
+const mustPay = o => o.order_type === "takeaway" && o.payment_status === "Unpaid";
 function payRow(o) {
+  if (o.payment_status === undefined) return "";
   const id = esc(o.id);
-  if (pstat(o) === "Paid") return `<div class="payrow"><span class="badge cloud">✓ Paid${o.payment_method ? " · " + esc(o.payment_method) : ""}</span><button class="link" id="unpay-${id}" data-act="unpay" data-id="${id}">Undo</button></div>`;
-  return `<div class="payrow"><span class="badge off">Unpaid · ${money(payable(o))}</span><span>Mark paid:</span>
+  if (o.payment_status === "Paid") return `<div class="payrow"><span class="badge cloud">✓ Paid${o.payment_method ? " · " + esc(o.payment_method) : ""}</span><button class="link" id="unpay-${id}" data-act="unpay" data-id="${id}">Undo</button></div>`;
+  return `<div class="payrow"><span class="badge off">Unpaid · ₹${rupees(o.total)}</span><span>Mark paid:</span>
     ${["Cash", "UPI", "Card"].map(m => `<button id="pay-${m}-${id}" data-act="pay" data-id="${id}" data-method="${m}">${m}</button>`).join("")}
-    ${UPI_OK ? `<button id="upiqr-${id}" data-act="upiqr" data-id="${id}">Show UPI QR</button>` : ""}</div>`;
+    ${window.QR && upiId() ? `<button id="upiqr-${id}" data-act="upiqr" data-id="${id}">Show UPI QR</button>` : ""}</div>`;
 }
 
 function renderCounter() {
@@ -519,11 +564,14 @@ function renderCounter() {
   paint($("#deskTabs"), [["active", `Live queue (${count("active")})`], ["done", `Completed (${count("done")})`], ["cancelled", `Cancelled (${count("cancelled")})`], ["manage", "Menu & Settings"]]
     .map(([k, l]) => `<button id="tab-${k}" data-act="tab" data-tab="${k}" aria-pressed="${k === deskTab}">${l}</button>`).join(""));
   $("#ordersView").hidden = deskTab === "manage"; $("#manageView").hidden = deskTab !== "manage";
+  const today = S.orders.filter(o => o.status !== "Cancelled" && new Date(o.created_at).toDateString() === new Date().toDateString());
+  $("#stats").innerHTML = [["Orders today", today.length], ["Sales today", "₹" + Math.round(today.reduce((a, o) => a + paise(o.total), 0) / 100).toLocaleString("en-IN")], ["Waiting now", count("active")]]
+    .map(([l, v]) => `<div class="card"><small>${l}</small><b>${v}</b></div>`).join("");
   if (deskTab === "manage") return renderManage();
 
   let list = S.orders.filter(o => groups[deskTab].includes(o.status));
   if (deskTab === "active") list = list.reverse();   // oldest first
-  paint($("#orders"), list.map(o => {
+  const card = o => {
     const id = esc(o.id), n = NEXT[o.status];
     return `<article class="card order ${esc(o.status)}">
       <div class="row"><h3>#${esc(o.order_code)}</h3><span class="badge">${esc(o.status)}</span></div>
@@ -535,12 +583,19 @@ function renderCounter() {
       <div class="row" style="margin:8px 0"><span>Total</span><b>${money(o.total)}</b></div>
       ${o.status === "Cancelled" ? "" : payRow(o)}
       <div class="actions">
-        ${n ? `<button class="dark" id="st-${id}" data-act="status" data-id="${id}" data-to="${n[0]}">${n[1]}</button>` : ""}
+        ${n && mustPay(o) ? `<button class="dark" disabled>Take payment first</button>` : n ? `<button class="dark" id="st-${id}" data-act="status" data-id="${id}" data-to="${n[0]}">${n[1]}</button>` : ""}
         <button id="kot-${id}" data-act="kot" data-id="${id}">Print KOT</button>
         ${o.status === "Cancelled" ? "" : `<button id="bill-${id}" data-act="bill" data-id="${id}">Print Bill</button>`}
         ${n ? `<button class="danger" id="x-${id}" data-act="status" data-id="${id}" data-to="Cancelled">Cancel</button>` : ""}
+        <button class="danger" id="rm-${id}" data-act="delOrder" data-id="${id}">Delete</button>
       </div></article>`;
-  }).join("") || "<p>No orders here yet.</p>");
+  };
+  paint($("#orders"), deskTab === "active"
+    ? `<div class="board">${[["New", "New"], ["Preparing", "Preparing"], ["Ready", "Ready to serve"]].map(([st, label]) => {
+        const col = list.filter(o => o.status === st);
+        return `<section class="col" style="padding:10px"><h2>${label} (${col.length})</h2>${col.map(card).join("") || "<p>Nothing here.</p>"}</section>`;
+      }).join("")}</div>`
+    : list.length ? `<div class="grid">${list.map(card).join("")}</div>` : "<p>No orders here yet.</p>");
 }
 
 let settingsDirty = false;
@@ -548,11 +603,13 @@ function renderManage() {
   paint($("#mlist"), categories().map(c => {
     const rows = S.menu.filter(m => m.category === c);
     return rows.length ? `<h3 style="margin:14px 0 0;font-size:1rem">${esc(c)}</h3>` + rows.map(m => `<div class="mrow">
+      ${photo(m.image_url) ? `<img src="${esc(photo(m.image_url))}" alt="" style="width:56px;height:42px;object-fit:cover;border-radius:8px">` : ""}
       <div class="grow"><b>${esc(m.name)}</b> · ${money(m.price)}<br>${diet(m.dietary)} ${m.is_available ? "" : "<b class='err'>Sold out</b>"}</div>
+      <button id="av-${esc(m.id)}" data-act="avail" data-id="${esc(m.id)}">${m.is_available ? "Mark sold out" : "Back in stock"}</button>
       <button id="ed-${esc(m.id)}" data-act="editItem" data-id="${esc(m.id)}">Edit</button>
       <button id="del-${esc(m.id)}" class="danger" data-act="delItem" data-id="${esc(m.id)}">Delete</button></div>`).join("") : "";
   }).join("") || "<p>The menu is empty. Add your first item.</p>");
-  if (!settingsDirty) { const f = $("#settingsForm"); Object.keys(SEED_SETTINGS).forEach(k => f.elements[k].value = S.settings[k]); }
+  if (!settingsDirty) { const f = $("#settingsForm"); Object.keys(SEED_SETTINGS).forEach(k => f.elements[k].value = S.settings[k] ?? ""); }
 }
 
 function renderWalk() {
@@ -604,9 +661,10 @@ $("#walkForm").addEventListener("submit", async e => {
 });
 
 /* ---------- staff forms ---------- */
+const needsUpgrade = m => /upi_id|image_url|payment_|bucket not found|permission denied for table orders/i.test(m) ? "run upgrade.sql in Supabase first." : m;
 async function save(fn, ok) {
   try { await fn(); await refresh(); if (ok) toast(ok); return true; }
-  catch (e) { toast("Not saved: " + e.message); return false; }
+  catch (e) { toast("Not saved: " + needsUpgrade(e.message)); return false; }
 }
 $("#pinForm").addEventListener("submit", e => {
   e.preventDefault(); const f = e.target.elements.pin;
@@ -627,10 +685,42 @@ $("#loginForm").addEventListener("submit", async e => {
 $("#settingsForm").addEventListener("input", () => settingsDirty = true);
 $("#settingsForm").addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target.elements;
-  const s = { cafe_name: f.cafe_name.value.trim(), tagline: f.tagline.value.trim(), instagram_url: f.instagram_url.value.trim(), gst_percent: Math.round(Number(f.gst_percent.value) * 100) / 100 };
+  const s = { cafe_name: f.cafe_name.value.trim(), tagline: f.tagline.value.trim(), instagram_url: f.instagram_url.value.trim(), gst_percent: Math.round(Number(f.gst_percent.value) * 100) / 100, upi_id: f.upi_id.value.trim() };
+  if (s.upi_id && !UPI.valid(s.upi_id)) return toast("That UPI ID does not look right. It should be like name@bank.");
+  if (CLOUD && !s.upi_id && !S.hasUpi) delete s.upi_id;
   if (!s.cafe_name || !/^https?:\/\//i.test(s.instagram_url) || !(s.gst_percent >= 0 && s.gst_percent <= 28)) return toast("Check the name, https:// link and GST (0–28).");
   if (await save(() => api().saveSettings(s), "Settings saved")) { settingsDirty = false; render(); }
 });
+/* ---------- item photos: shrunk on this device (640x480) before upload, to save data ---------- */
+let photoState = { old: "", removed: false };
+function showPhoto(url) { const img = $("#photoPreview"); img.hidden = $("#photoRemove").hidden = !photo(url); if (photo(url)) img.src = url; else img.removeAttribute("src"); }
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const c = document.createElement("canvas"); c.width = 640; c.height = 480;
+    const k = Math.max(640 / img.naturalWidth, 480 / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 640, 480); g.drawImage(img, (640 - w) / 2, (480 - h) / 2, w, h);
+    return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("Could not read the photo")), "image/jpeg", .75));
+  } catch (e) { throw new Error("That file is not a photo this browser can open. Try a JPG or PNG."); }
+  finally { URL.revokeObjectURL(url); }
+}
+async function uploadPhoto(blob) {
+  if (!CLOUD) return await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+  const name = uuid() + ".jpg";
+  const { error } = await withTimeout(sb.storage.from("menu").upload(name, blob, { contentType: "image/jpeg", cacheControl: "31536000" }), 40000);
+  if (error) throw new Error(error.message);
+  return sb.storage.from("menu").getPublicUrl(name).data.publicUrl;
+}
+async function dropPhoto(url) {   // best effort: a leftover file does no harm
+  const name = String(url || "").split("/storage/v1/object/public/menu/")[1];
+  if (CLOUD && name) try { await sb.storage.from("menu").remove([name]); } catch (e) {}
+}
+$("#itemForm").elements.photo.addEventListener("change", e => {
+  const file = e.target.files[0]; if (!file) return;
+  photoState.removed = false; const r = new FileReader(); r.onload = () => showPhoto(r.result); r.readAsDataURL(file);
+});
+
 function openItem(id) {
   const f = $("#itemForm"), m = S.menu.find(x => x.id === id);
   f.reset(); f.dataset.id = m ? m.id : "";
@@ -638,6 +728,8 @@ function openItem(id) {
   f.elements.category.innerHTML = categories().map(c => `<option>${esc(c)}</option>`).join("");
   f.elements.is_available.checked = m ? m.is_available : true;
   if (m) ["name", "category", "price", "description", "dietary"].forEach(k => f.elements[k].value = m[k]);
+  photoState = { old: m?.image_url || "", removed: false };
+  showPhoto(photoState.old);
   $("#itemDlg").showModal();
 }
 $("#itemForm").addEventListener("submit", async e => {
@@ -646,7 +738,15 @@ $("#itemForm").addEventListener("submit", async e => {
   if (!item.name || !(item.price > 0)) return toast("Enter a name and a price above ₹0.");
   if (e.target.dataset.id) item.id = e.target.dataset.id;
   const btn = e.target.querySelector(".primary"); if (btn.disabled) return; btn.disabled = true;
-  if (await save(() => api().saveItem(item), "Menu updated")) $("#itemDlg").close();
+  const file = f.photo.files[0], before = photoState.old;
+  let uploaded = "";
+  const done = await save(async () => {
+    if (file) item.image_url = uploaded = await uploadPhoto(await shrink(file));
+    else if (photoState.removed) item.image_url = "";
+    await api().saveItem(item);
+  }, "Menu updated");
+  if (done) { $("#itemDlg").close(); if ("image_url" in item && before !== item.image_url) dropPhoto(before); }
+  else if (uploaded) dropPhoto(uploaded);
   btn.disabled = false;
 });
 
@@ -694,17 +794,16 @@ function escpos(o, kind) {
     pair("Subtotal", Number(o.subtotal).toFixed(2)); pair("CGST " + b.half + "%", b.cgst); pair("SGST " + b.half + "%", b.sgst);
     if (b.off) pair("Round off", b.off);
     t += "\x1bE\x01\x1d!\x01"; pair("TOTAL", "Rs." + b.rounded); t += "\x1bE\x00\x1d!\x00";
-    put(rule);
-    if (pstat(o) === "Paid") { put("PAID" + (o.payment_method ? " - " + o.payment_method.toUpperCase() : ""), { center: true, bold: true, size: 1 }); put(rule); }
-    else if (UPI_OK) {
-      put("Scan to pay by UPI", { center: true });
-      const link = upiLink(o), n = link.length + 3;
-      t += "\x1ba\x01\x1d(k\x04\x00" + "1A2\x00" + "\x1d(k\x03\x00" + "1C" + String.fromCharCode(width === "58" ? 5 : 6) + "\x1d(k\x03\x00" + "1E1" +
-           "\x1d(k" + String.fromCharCode(n & 255, n >> 8) + "1P0" + link + "\x1d(k\x03\x00" + "1Q0" + "\n\x1ba\x00";
-      put("Rs." + b.rounded, { center: true, bold: true, size: 1 }); put(rule);
-    } put("Thank you for giving in to temptation.", { center: true }); put("Visit again!", { center: true });
+    if (o.payment_status === "Paid") { put(rule); put("PAID" + (o.payment_method ? " - " + o.payment_method.toUpperCase() : ""), { center: true, bold: true, size: 1 }); }
+    else if (window.UPI && upiId()) { put(rule); put("Scan to pay by UPI", { center: true }); t += qrCommand(upiLink(o.total, o.order_code)); }
+    put(rule); put("Thank you for giving in to temptation.", { center: true }); put("Visit again!", { center: true });
   }
   return t + "\x1bd\x04\x1dV\x42\x00";   // feed, then cut (ignored by printers without a cutter)
+}
+function qrCommand(text) {   // the printer draws the QR code itself (ESC/POS "GS ( k")
+  const k = (...b) => "\x1d(k" + String.fromCharCode(...b), n = text.length + 3;
+  return "\x1ba\x01" + k(4, 0, 49, 65, 50, 0) + k(3, 0, 49, 67, width === "58" ? 5 : 6) + k(3, 0, 49, 69, 49) +
+    k(n & 255, n >> 8, 49, 80, 48) + text + k(3, 0, 49, 81, 48) + "\n\x1ba\x00";
 }
 function sendToRawBT(data) {
   const a = document.createElement("a");
@@ -716,12 +815,41 @@ function bill(o) {
   return { half: Number(o.gst_percent) / 2, cgst: (c / 100).toFixed(2), sgst: ((gp - c) / 100).toFixed(2), rounded: rounded / 100, off: off ? (off > 0 ? "+" : "") + off.toFixed(2) : "" };
 }
 
-/* ---------- printing ---------- */
-function payPrint(o, b) {
-  if (pstat(o) === "Paid") return `<div class="c big">PAID${o.payment_method ? " · " + esc(o.payment_method) : ""}</div><hr>`;
-  const svg = UPI_OK ? qrSvg(upiLink(o)) : "";
-  return svg ? `<div class="c">Scan to pay by UPI<div class="qr">${svg}</div><b>₹${b.rounded}</b></div><hr>` : "";
+/* ---------- table QR codes ---------- */
+let qrTables = [];
+function parseTables(text) {
+  const out = [];
+  for (const tok of text.split(",").map(s => s.trim()).filter(Boolean)) {
+    const r = tok.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (r) { for (let i = Number(r[1]); i <= Number(r[2]) && out.length <= 100; i++) out.push(String(i)); }
+    else out.push(tok);
+  }
+  return [...new Set(out)];
 }
+function tableCard(base, t) {
+  const u = new URL(base); u.searchParams.set("table", t); u.hash = "";
+  return `<div class="qrcard"><b>Table ${esc(t)}</b><div class="qrbox">${QR.svg(u.href, "Table QR code")}</div><div>Scan to order</div></div>`;
+}
+$("#qrForm").elements.base.value = store.get("bt_qrbase", "") || new URL("index.html", location.href).href.split("?")[0].split("#")[0];
+$("#qrForm").addEventListener("submit", e => {
+  e.preventDefault(); const f = e.target.elements, err = $("#qrErr");
+  err.textContent = ""; $("#qrOut").innerHTML = ""; $("#qrPrint").hidden = true;
+  qrTables = parseTables(f.tables.value);
+  let base; try { base = new URL(f.base.value.trim()).href; } catch (x) { err.textContent = "Enter the full address, starting with https://"; return; }
+  if (!qrTables.length || qrTables.length > 100) { err.textContent = "Enter between 1 and 100 tables."; return; }
+  const bad = qrTables.find(t => !TABLE_RE.test(t));
+  if (bad) { err.textContent = "\"" + bad + "\" is not allowed. Use up to 10 letters, numbers, spaces or dashes."; return; }
+  try { $("#qrOut").innerHTML = qrTables.map(t => tableCard(base, t)).join(""); } catch (x) { err.textContent = "That address is too long for a QR code."; return; }
+  store.set("bt_qrbase", base); f.base.value = base; $("#qrPrint").hidden = false;
+});
+function printQrSheet() {
+  if (!qrTables.length) return;
+  const p = $("#print"); p.className = "sheet";
+  p.innerHTML = `<h1>${esc(S.settings.cafe_name)}: table QR codes</h1><div class="qrgrid">${$("#qrOut").innerHTML}</div>`;
+  document.body.classList.add("ticket"); void p.offsetHeight; window.print();
+}
+
+/* ---------- printing ---------- */
 function printTicket(o, kind) {
   if (method === "rawbt") return sendToRawBT(escpos(o, kind));
   const s = S.settings, d = new Date(o.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -743,52 +871,12 @@ function printTicket(o, kind) {
       ${line("Subtotal", Number(o.subtotal).toFixed(2))}${line(`CGST ${b.half}%`, b.cgst)}${line(`SGST ${b.half}%`, b.sgst)}
       ${b.off ? line("Round off", b.off) : ""}
       <tr class="big"><td colspan="2">TOTAL</td><td class="n">₹${b.rounded}</td></tr></table><hr>
-      ${payPrint(o, b)}
+      ${o.payment_status === "Paid" ? `<div class="c big">PAID${o.payment_method ? " · " + esc(o.payment_method) : ""}</div><hr>` : window.QR && upiId() ? `<div class="c">Scan to pay by UPI</div><div style="width:32mm;margin:2mm auto">${QR.svg(upiLink(o.total, o.order_code))}</div>` : ""}
       <div class="c">Thank you for giving in to temptation.<br>Visit again!</div>`;
   }
   const p = $("#print"); p.className = "w" + width; p.innerHTML = h;
   document.body.classList.add("ticket");
   void p.offsetHeight;   // lay out before the print dialog opens
-  window.print();
-}
-
-/* ---------- table QR codes ---------- */
-let qrTables = [];
-function parseTables(text) {
-  const out = [];
-  for (const tok of text.split(",").map(s => s.trim()).filter(Boolean)) {
-    const r = tok.match(/^(\d+)\s*-\s*(\d+)$/);
-    if (r) { for (let i = Number(r[1]); i <= Number(r[2]) && out.length <= 100; i++) out.push(String(i)); }
-    else out.push(tok);
-  }
-  return [...new Set(out)];
-}
-function tableUrl(base, t) { const u = new URL(base); u.searchParams.set("table", t); u.hash = ""; return u.href; }
-function tableCard(base, t) { return `<div class="qrcard"><b>Table ${esc(t)}</b><div class="qrbox">${qrSvg(tableUrl(base, t))}</div><div>Scan to order</div></div>`; }
-$("#qrForm").elements.base.value = store.get("bt_qrbase", "") || new URL("index.html", location.href).href.split("?")[0].split("#")[0];
-$("#qrForm").addEventListener("submit", e => {
-  e.preventDefault(); const f = e.target.elements, err = $("#qrErr");
-  err.textContent = ""; qrTables = parseTables(f.tables.value);
-  let base = f.base.value.trim();
-  try { base = new URL(base).href; } catch (x) { err.textContent = "Enter the full address, starting with https://"; return; }
-  if (!qrTables.length) { err.textContent = "Enter at least one table."; return; }
-  if (qrTables.length > 100) { err.textContent = "Please make 100 tables or fewer at a time."; return; }
-  const bad = qrTables.find(t => !TABLE_RE.test(t));
-  if (bad) { err.textContent = "\"" + bad + "\" is not allowed. Use up to 10 letters, numbers, spaces or dashes."; return; }
-  if (typeof qrcode !== "function") { err.textContent = "QR library did not load. Check the internet connection and reload."; return; }
-  if (/^https?:\/\/(localhost|127\.|192\.168\.|10\.)/i.test(base)) toast("This address only works on your own network. Use your live website address.");
-  store.set("bt_qrbase", base); f.base.value = base;
-  $("#qrOut").innerHTML = qrTables.map(t => tableCard(base, t)).join("");
-  $("#qrPrint").hidden = false;
-});
-const TABLE_RE = /^[A-Za-z0-9 -]{1,10}$/;
-function printQrSheet() {
-  if (!qrTables.length) return;
-  const base = $("#qrForm").elements.base.value.trim();
-  const p = $("#print"); p.className = "sheet";
-  p.innerHTML = `<h1>${esc(S.settings.cafe_name)}: table QR codes</h1><div class="qrgrid">${qrTables.map(t => tableCard(base, t)).join("")}</div>`;
-  document.body.classList.add("ticket");
-  void p.offsetHeight;
   window.print();
 }
 
@@ -806,32 +894,43 @@ document.addEventListener("click", async e => {
   else if (act === "pinToggle") { pinOn = !pinOn; store.set("bt_pin", pinOn); setUnlocked(true); render(); }
   else if (act === "lock") { setUnlocked(false); render(); }
   else if (act === "signout") { try { await sb.auth.signOut(); } catch (x) {} setUnlocked(false); applySession(null); }
-  else if (act === "tab") { deskTab = b.dataset.tab; settingsDirty = false; render(); }
+  else if (act === "tab") { deskTab = b.dataset.tab; settingsDirty = false; render(); if (deskTab === "done" || deskTab === "cancelled") loadHistory(); }
   else if (act === "status") {
     const to = b.dataset.to, o = S.orders.find(x => x.id === id);
     if (!o || (to === "Cancelled" && !confirm("Cancel order #" + o.order_code + "?"))) return;
-    if (to === "Completed" && pstat(o) === "Unpaid" && !confirm("Order #" + o.order_code + " is not marked paid. Complete it anyway?")) return;
+    if (to !== "Cancelled" && mustPay(o)) return toast("Takeaway: take payment first.");
+    if (to === "Completed" && o.payment_status === "Unpaid" && !confirm("Order #" + o.order_code + " is not marked paid. Complete it anyway?")) return;
     b.disabled = true;
     if (!(await save(() => api().setStatus(id, to)))) b.disabled = false;
   }
-  else if (act === "pay" || act === "unpay") {
-    const o = S.orders.find(x => x.id === id); if (!o) return;
-    if (act === "unpay" && !confirm("Mark order #" + o.order_code + " as unpaid?")) return;
+  else if (act === "delOrder") {
+    const o = S.orders.find(x => x.id === id);
+    if (!o || !confirm("Delete order #" + o.order_code + " permanently? It is removed from sales totals too.")) return;
     b.disabled = true;
-    const ok = await save(() => api().setPayment(id, act === "pay" ? "Paid" : "Unpaid", act === "pay" ? b.dataset.method : ""), act === "pay" ? "Order #" + o.order_code + " marked paid" : null);
-    if (ok) { const dlg = b.closest("dialog"); if (dlg) dlg.close(); } else b.disabled = false;
+    if (await save(() => api().deleteOrder(id), "Order deleted")) { S.orders = S.orders.filter(x => x.id !== id); render(); } else b.disabled = false;
   }
-  else if (act === "upiqr") {
-    const o = S.orders.find(x => x.id === id); if (!o || !UPI_OK) return;
-    const svg = qrSvg(upiLink(o));
-    $("#upiDlg").innerHTML = `<h3>Scan to pay</h3><div><b style="font-size:1.6rem">${money(payable(o))}</b></div><div>Order #${esc(o.order_code)} · ${esc(who(o))}</div>
-      ${svg ? `<div class="qrbox">${svg}</div>` : `<p class="err">QR library did not load. Check the internet connection.</p>`}
-      <div style="font-size:.85rem;color:var(--mute)">${esc(UPI_ID)}</div>
-      <p class="row"><button type="button" data-act="closeDlg">Close</button><button class="primary" data-act="pay" data-id="${esc(o.id)}" data-method="UPI">Payment received · UPI</button></p>`;
-    $("#upiDlg").showModal();
+  else if (act === "pay" || act === "unpay") {
+    const o = S.orders.find(x => x.id === id);
+    if (!o || (act === "unpay" && !confirm("Mark order #" + o.order_code + " as unpaid?"))) return;
+    b.disabled = true;
+    const ok = await save(() => api().setPayment(id, act === "pay" ? "Paid" : "Unpaid", act === "pay" ? b.dataset.method : ""), act === "pay" ? "Order #" + o.order_code + " marked paid" : "");
+    if (ok) $("#qrDlg").close(); else b.disabled = false;
   }
   else if (act === "printQr") printQrSheet();
-  else if (act === "kot" || act === "bill") { const o = S.orders.find(x => x.id === id); if (o) printTicket(o, act); }
+  else if (act === "upiqr") {
+    const o = S.orders.find(x => x.id === id); if (!o) return;
+    $("#qrDlg").innerHTML = `<div style="text-align:center"><h2>₹${rupees(o.total)}</h2><p>Order #${esc(o.order_code)}</p>
+      <div class="qrbox">${QR.svg(upiLink(o.total, o.order_code))}</div>
+      <p>${esc(upiId())}</p>
+      <p>Check your UPI app or soundbox before treating it as paid.</p><p class="row"><button data-act="closeDlg">Close</button><button class="primary" data-act="pay" data-id="${esc(o.id)}" data-method="UPI">Payment received · UPI</button></p></div>`;
+    $("#qrDlg").showModal();
+  }
+  else if (act === "kot" || act === "bill") {
+    const o = S.orders.find(x => x.id === id); if (!o) return;
+    if (act === "kot" && o.status === "New" && mustPay(o)) return toast("Takeaway: take payment before sending it to the kitchen.");
+    printTicket(o, act);
+  }
+  else if (act === "photoRemove") { photoState.removed = true; $("#itemForm").elements.photo.value = ""; showPhoto(""); }
   else if (act === "walkin") { walk = {}; $("#walkForm").reset(); $("#walkErr").textContent = ""; $("#walkWhoLabel").textContent = "Table number"; renderWalk(); $("#walkDlg").showModal(); }
   else if (act === "walkQty") {
     const w = walk[id] || { qty: 0, note: "" };
@@ -840,10 +939,11 @@ document.addEventListener("click", async e => {
     renderWalk();
   }
   else if (act === "editItem") openItem(id);
-  else if (act === "delItem") { const m = S.menu.find(x => x.id === id); if (m && confirm("Delete " + m.name + " from the menu?")) await save(() => api().deleteItem(id), "Item deleted"); }
+  else if (act === "avail") { const m = S.menu.find(x => x.id === id); if (m) { b.disabled = true; if (!(await save(() => api().saveItem({ id, is_available: !m.is_available }), m.name + (m.is_available ? " marked sold out" : " is back")))) b.disabled = false; } }
+  else if (act === "delItem") { const m = S.menu.find(x => x.id === id); if (m && confirm("Delete " + m.name + " from the menu?")) if (await save(() => api().deleteItem(id), "Item deleted")) dropPhoto(m.image_url); }
   else if (act === "reset") {
-    const sure = CLOUD ? prompt("This permanently deletes ALL cloud orders. Type RESET to continue.") === "RESET" : confirm("Delete all demo orders and restore the sample menu?");
-    if (sure) { settingsDirty = false; known = null; await save(() => api().reset(), "Demo data reset"); }
+    const sure = CLOUD ? prompt("This permanently deletes ALL orders and your menu changes. Type RESET to continue.") === "RESET" : confirm("Delete all orders and restore the sample menu?");
+    if (sure) { settingsDirty = false; known = null; await save(() => api().reset(), "Data reset"); }
   }
 });
 document.addEventListener("input", e => {
@@ -860,7 +960,8 @@ document.addEventListener("change", e => {
 /* keep the counter screen awake, so orders are not missed */
 const stayAwake = () => { if (!document.hidden && navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); };
 document.addEventListener("visibilitychange", stayAwake); document.addEventListener("click", stayAwake, { once: true }); stayAwake();
-setInterval(() => $$("[data-since]").forEach(e => e.textContent = elapsed(e.dataset.since)), 1000);
+setInterval(() => $$("[data-since]").forEach(e => { e.textContent = elapsed(e.dataset.since); e.classList.toggle("late", Date.now() - new Date(e.dataset.since) > 10 * 60e3); }), 1000);
+setInterval(() => { if (unlocked() && S.orders.some(o => o.status === "New" && !mustPay(o))) chime(); }, 20000);   // keep ringing until accepted
 
 render();
 start();
