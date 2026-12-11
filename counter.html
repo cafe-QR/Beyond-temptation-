@@ -149,12 +149,12 @@ dialog[open]{animation:pop .2s ease-out}
 .customer-link{overflow-wrap:anywhere}
 #print .instagram-qr{display:block;width:26mm;height:26mm;margin:5px auto 2px}
 @media (max-width:700px){
-  #desk{padding-bottom:calc(154px + env(safe-area-inset-bottom))}
+  #desk{padding-bottom:calc(176px + env(safe-area-inset-bottom))}
   .counter-nav-inner{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-  .counter-nav .counter-modes{width:100%;gap:4px}
-  .counter-nav .counter-modes button{padding:.45rem .7rem;font-size:.84rem}
-  .counter-nav .counter-walkin{width:100%}
-  #toast{bottom:calc(162px + env(safe-area-inset-bottom))}
+  .counter-nav .counter-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:4px;overflow:visible;scrollbar-width:none}
+  .counter-nav .counter-modes button{min-width:0;min-height:48px;padding:.4rem .2rem;font-size:.78rem;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+  .counter-nav .counter-walkin{width:100%;min-height:48px}
+  #toast{bottom:calc(184px + env(safe-area-inset-bottom))}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stats .card{padding:10px}
   .stats b{font-size:1.3rem}
@@ -624,30 +624,30 @@ function renderCounter() {
   $("#pinBtn").textContent = "PIN lock: " + (pinOn ? "on" : "off");
   if (!open) return;
 
-  const modes = [["updates", "Order's Update"], ["cc", "C.C."], ["sales", "Sale's"], ["edit", "Edit"], ["settings", "Setting"]];
+  const modes = [["updates", "Order's Update"], ["sales", "Sale's"], ["edit", "Edit"], ["settings", "Setting"]];
   paint($("#deskTabs"), modes.map(([key, label]) =>
     `<button id="mode-${key}" data-act="mode" data-mode="${key}" aria-pressed="${key === deskMode}">${label}</button>`
   ).join(""));
   const subviews = deskMode === "updates"
     ? [["queue", "Live Queue"], ["preparing", "Preparing"], ["ready", "Ready"]]
-    : deskMode === "cc"
-      ? [["cancelled", "Cancelled"], ["complete", "Complete"]]
+    : deskMode === "sales"
+      ? [["salesSummary", "Summary"], ["complete", "Completed"], ["cancelled", "Cancelled"]]
       : [];
   $("#subTabs").hidden = !subviews.length;
   paint($("#subTabs"), subviews.map(([key, label]) => {
     const status = { preparing: "Preparing", ready: "Ready", cancelled: "Cancelled", complete: "Completed" }[key];
     const count = key === "queue"
       ? S.orders.filter(o => ["New", "Preparing", "Ready"].includes(o.status)).length
-      : S.orders.filter(o => o.status === status).length;
-    return `<button id="tab-${key}" data-act="tab" data-tab="${key}" aria-pressed="${key === deskTab}">${label} (${count})</button>`;
+      : status ? S.orders.filter(o => o.status === status).length : null;
+    return `<button id="tab-${key}" data-act="tab" data-tab="${key}" aria-pressed="${key === deskTab}">${label}${count === null ? "" : ` (${count})`}</button>`;
   }).join(""));
   $("#salesView").hidden = deskMode !== "sales";
-  $("#ordersView").hidden = !["updates", "cc"].includes(deskMode);
+  $("#ordersView").hidden = !["updates", "sales"].includes(deskMode) || (deskMode === "sales" && deskTab === "salesSummary");
   $("#manageView").hidden = deskMode !== "edit";
   $("#settingsView").hidden = deskMode !== "settings";
   if (deskMode === "edit") return renderManage();
   if (deskMode === "settings") return renderSettings();
-  if (deskMode === "sales") return renderSales();
+  if (deskMode === "sales" && deskTab === "salesSummary") return renderSales();
 
   const filters = {
     queue: ["New", "Preparing", "Ready"],
@@ -707,11 +707,11 @@ function renderSales() {
     ["Orders Today", today.length],
     ["Sale's Today", "₹" + total],
     ["Waiting Now", waiting.length],
-    ["Complete Today", todayOrders.filter(o => o.status === "Completed").length, "complete"],
+    ["Completed Today", todayOrders.filter(o => o.status === "Completed").length, "complete"],
     ["Cancelled Today", todayOrders.filter(o => o.status === "Cancelled").length, "cancelled"]
   ];
   paint($("#stats"), stats.map(([label, value, tab]) => `<article class="card"><small>${label}</small><b>${value}</b>
-    ${tab ? `<button class="link sales-link" data-act="salesStatus" data-tab="${tab}">View in C.C.</button>` : ""}</article>`).join(""));
+    ${tab ? `<button class="link sales-link" data-act="salesStatus" data-tab="${tab}">View orders</button>` : ""}</article>`).join(""));
 }
 
 function renderSettings() {
@@ -1022,19 +1022,19 @@ document.addEventListener("click", async e => {
   else if (act === "signout") { try { await sb.auth.signOut(); } catch (x) {} setUnlocked(false); applySession(null); }
   else if (act === "mode") {
     deskMode = b.dataset.mode;
-    deskTab = deskMode === "updates" ? "queue" : deskMode === "cc" ? "cancelled" : "";
+    deskTab = deskMode === "updates" ? "queue" : deskMode === "sales" ? "salesSummary" : "";
     settingsDirty = false;
     render();
-    if (deskMode === "cc") loadHistory();
+    if (deskMode === "sales") loadHistory();
   }
   else if (act === "tab") {
     deskTab = b.dataset.tab;
     settingsDirty = false;
     render();
-    if (deskMode === "cc") loadHistory();
+    if (deskMode === "sales" && ["complete", "cancelled"].includes(deskTab)) loadHistory();
   }
   else if (act === "salesStatus") {
-    deskMode = "cc";
+    deskMode = "sales";
     deskTab = b.dataset.tab;
     settingsDirty = false;
     render();
