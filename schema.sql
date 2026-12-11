@@ -161,6 +161,12 @@ grant execute on function public.reset_demo() to authenticated;
 grant execute on function public.is_staff() to anon, authenticated;
 grant execute on function public.place_order(uuid,text,text,text,text,jsonb) to anon, authenticated;
 
+-- Lets a customer's phone follow its own order. Needs the order's random id, returns only the status.
+create or replace function public.order_status(p_id uuid) returns text
+language sql stable security definer set search_path = public
+as $$ select status from public.orders where id = p_id $$;
+grant execute on function public.order_status(uuid) to anon, authenticated;
+
 insert into public.cafe_settings (id) values (1) on conflict (id) do nothing;
 do $$ begin
   if not exists (select 1 from public.menu_items) then perform public.seed_menu(); end if;

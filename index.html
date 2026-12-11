@@ -88,6 +88,54 @@ dialog::backdrop{background:#1a0f0aaa}
 #print{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media (max-width:430px){.hide-sm{display:none}}
+
+/* ---- polish ---- */
+body{-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,.btn{transition:transform .12s,box-shadow .2s,background-color .2s;min-height:42px}
+button:not(:disabled):hover,.btn:hover{box-shadow:0 4px 14px #2b1a1224}
+button:not(:disabled):active,.btn:active{transform:scale(.96)}
+input,select,textarea{font-size:16px;transition:border-color .2s,box-shadow .2s}
+input:focus,textarea:focus,select:focus{border-color:var(--terra);box-shadow:0 0 0 3px #a94a2826;outline:0}
+.card{box-shadow:0 1px 2px #2b1a120d,0 8px 24px #2b1a120a}
+#toast{animation:rise .2s ease-out}
+dialog[open]{animation:pop .2s ease-out}
+@keyframes rise{from{opacity:0;margin-bottom:-10px}}
+@keyframes pop{from{opacity:0;transform:translateY(14px)}}
+.item{transition:transform .2s,box-shadow .2s}
+.item:hover{transform:translateY(-3px);box-shadow:0 14px 30px #2b1a121f}
+.item.in{border-color:var(--terra);background:#fff8f1}
+.item .qty,.item .add{min-width:108px;justify-content:center}
+.item .add{background:#fff;color:var(--terra);border-color:var(--terra)}
+.item .add:disabled{color:var(--mute);border-color:var(--line)}
+.qty{background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px}
+.qty button{width:38px;height:38px;min-height:0;border:0}
+.item .qty{background:var(--terra);border-color:var(--terra);color:#fff;justify-content:space-between}
+.item .qty button{background:transparent;color:#fff;font-size:1.2rem}
+#menu,#about{scroll-margin-top:58px}
+.filters{position:sticky;top:59px;z-index:5;background:var(--cream);padding:10px 0 2px;margin-bottom:8px}
+.tabs{scrollbar-width:none}
+.tabs button.veg[aria-pressed=true]{background:var(--green);border-color:var(--green)}
+.cartbar{position:fixed;left:0;right:0;margin:auto;bottom:calc(12px + env(safe-area-inset-bottom));z-index:11;width:min(520px,calc(100% - 24px));display:flex;justify-content:space-between;padding:1rem 1.3rem;background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:0 12px 32px #0006;animation:rise .25s}
+.shade{position:fixed;inset:0;background:#1a0f0a80;z-index:19}
+body.lock{overflow:hidden}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f0e3cd;padding:4px;border-radius:999px;margin-top:14px}
+.seg label{margin:0;position:relative;cursor:pointer;text-align:center}
+.seg input{position:absolute;opacity:0}
+.seg span{display:block;padding:.6rem;border-radius:999px;font-size:.95rem}
+.seg input:checked+span{background:var(--ink);color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--gold)}
+#placeBtn{padding:.9rem;font-size:1.05rem}
+.track{margin-top:16px;border-left:6px solid var(--terra)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;font-size:.75rem;font-weight:600;color:var(--mute);text-align:center}
+.steps span{border-top:5px solid var(--line);padding-top:6px;border-radius:3px}
+.steps span.on{border-color:var(--green);color:var(--ink)}
+@media (max-width:600px){
+  .drawer{inset:auto 0 0 0;width:100%;height:92dvh;border-radius:22px 22px 0 0;transform:translateY(105%)}
+  .drawer.open{transform:none}
+  .grid{grid-template-columns:1fr}
+  .hero{padding:44px 0}
+  section{padding:32px 0}
+}
 @page{margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important}
@@ -112,7 +160,7 @@ dialog::backdrop{background:#1a0f0aaa}
 <div id="customer">
   <nav class="nav"><div class="wrap">
     <span class="brand" data-cafe>Beyond Temptation</span>
-    <button data-act="scroll" data-to="menu">Menu</button>
+    <button class="hide-sm" data-act="scroll" data-to="menu">Menu</button>
     <button class="hide-sm" data-act="scroll" data-to="about">Our story</button>
     <button class="primary" data-act="cart">Cart (<span data-count>0</span>)</button>
   </div></nav>
@@ -123,11 +171,15 @@ dialog::backdrop{background:#1a0f0aaa}
     <button class="primary" data-act="scroll" data-to="menu">Order Now</button>
   </div></header>
 
+  <div class="wrap"><div id="track" class="card track" hidden></div></div>
+
   <section id="menu"><div class="wrap">
     <h2>Menu</h2>
     <div id="menuNote" class="notice" hidden></div>
-    <input id="search" type="search" placeholder="Search chai, brownie, toastie…" aria-label="Search the menu">
-    <div id="tabs" class="tabs"></div>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Search chai, brownie, toastie…" aria-label="Search the menu">
+      <div id="tabs" class="tabs"></div>
+    </div>
     <div id="items" class="grid"></div>
   </div></section>
 
@@ -160,15 +212,18 @@ dialog::backdrop{background:#1a0f0aaa}
     <a href="counter.html">Staff Counter</a>
   </div></footer>
 
-  <button class="primary fab" data-act="cart">🛒 <span data-count>0</span> · <span id="fabTotal">₹0.00</span></button>
+  <button id="cartbar" class="cartbar" data-act="cart" hidden><span><span data-count>0</span> item(s) · <span id="fabTotal">₹0.00</span></span><span>View cart →</span></button>
+  <div id="shade" class="shade" data-act="cartClose" hidden></div>
 
   <aside id="drawer" class="drawer" aria-label="Your cart">
     <header><h3 style="margin:0">Your order</h3><button data-act="cartClose">Close</button></header>
     <div class="body">
       <div id="cartLines"></div>
       <form id="checkout" novalidate>
-        <label>Order type</label>
-        <select name="type"><option value="dine-in">Dine-In</option><option value="takeaway">Takeaway</option></select>
+        <div class="seg" role="radiogroup" aria-label="Order type">
+          <label><input type="radio" name="type" value="dine-in" checked><span>🍽 Dine-In</span></label>
+          <label><input type="radio" name="type" value="takeaway"><span>🥡 Takeaway</span></label>
+        </div>
         <label id="whoLabel">Table number</label><input name="who" maxlength="40" autocomplete="off">
         <label>Phone (optional)</label><input name="phone" inputmode="tel" maxlength="15" autocomplete="tel">
         <label>Order note</label><textarea name="note" maxlength="200" rows="2" placeholder="e.g. serve drinks first"></textarea>
@@ -326,7 +381,7 @@ async function start() {
   if (!CLOUD) {
     applyLocal();
     addEventListener("storage", e => { if (e.key === "bt_db" || e.key === null) applyLocal(); });
-    if (bc) bc.onmessage = applyLocal;
+    if (bc) bc.onmessage = () => { applyLocal(); checkStatus(); };
     return;
   }
   const c = store.get("bt_cache", null);
@@ -344,7 +399,8 @@ async function start() {
 }
 
 /* ---------- UI state ---------- */
-let cat = "All", search = "";
+let cat = "All", search = "", vegOnly = false;
+const openNotes = new Set();
 let cart = (() => { const c = store.get("bt_cart", []); return Array.isArray(c) ? c.filter(l => l && l.id && l.qty > 0) : []; })();
 
 /* ---------- rendering ---------- */
@@ -356,6 +412,35 @@ const stale = () => CLOUD && !S.online;
 
 function render() { document.title = S.settings.cafe_name + " — Cafe"; renderHome(); }
 
+/* ---------- live status of the customer's last order ---------- */
+const STEPS = ["New", "Preparing", "Ready", "Completed"], STEP_TEXT = ["Received", "Preparing", "Ready", "Served"];
+function renderTrack() {
+  const o = store.get("bt_last", null), el = $("#track");
+  el.hidden = !o || Date.now() - o.at > 4 * 3600e3;
+  if (el.hidden) return;
+  const i = STEPS.indexOf(o.status);
+  paint(el, `<div class="row"><b>Order #${esc(o.code)}${o.status === "Cancelled" ? " was cancelled. Please ask our staff." : o.status === "Ready" ? " is ready!" : ""}</b>
+    <button class="link" id="trackX" data-act="dismiss">Dismiss</button></div>` +
+    (i < 0 ? "" : `<div class="steps">${STEP_TEXT.map((t, n) => `<span class="${n <= i ? "on" : ""}">${t}</span>`).join("")}</div>`));
+}
+async function checkStatus() {
+  const o = store.get("bt_last", null);
+  if (!o || ["Completed", "Cancelled"].includes(o.status) || Date.now() - o.at > 4 * 3600e3) return;
+  let status;
+  try { status = CLOUD ? (sb && await q(sb.rpc("order_status", { p_id: o.id }))) : readDB().orders.find(x => x.id === o.id)?.status; }
+  catch (e) { return; }
+  const now = store.get("bt_last", null);
+  if (!status || !now || now.id !== o.id || status === now.status) return;
+  store.set("bt_last", { ...now, status }); renderTrack();
+  if (status === "Ready") { toast("Your order #" + now.code + " is ready!"); try { navigator.vibrate([200, 100, 200]); } catch (e) {} }
+}
+setInterval(checkStatus, 8000);
+
+function stepper(id, qty, name) {
+  return `<span class="qty"><button type="button" id="dec-${name}-${esc(id)}" data-act="qty" data-id="${esc(id)}" data-d="-1" aria-label="Less">−</button><b>${qty}</b>
+    <button type="button" id="inc-${name}-${esc(id)}" data-act="qty" data-id="${esc(id)}" data-d="1" aria-label="More">+</button></span>`;
+}
+
 function renderHome() {
   const s = S.settings;
   $$("[data-cafe]").forEach(e => e.textContent = s.cafe_name);
@@ -365,31 +450,34 @@ function renderHome() {
   if (S.loaded) { const n = cart.filter(l => S.menu.some(m => m.id === l.id)); if (n.length !== cart.length) { cart = n; store.set("bt_cart", cart); } }
   const list = S.menu.length || !stale() ? S.menu : SEED_MENU;
   const note = $("#menuNote");
-  note.hidden = !stale();
-  note.textContent = "We can't reach the kitchen right now, so online ordering is paused. Please order at the counter.";
-  paint($("#tabs"), ["All", ...categories()].map((c, i) => `<button id="cat${i}" data-act="cat" data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join(""));
+  note.hidden = CLOUD && !stale();
+  note.textContent = !CLOUD ? "Test mode: orders placed here do not reach the cafe yet. Please order at the counter."
+    : "We can't reach the kitchen right now, so online ordering is paused. Please order at the counter.";
+  paint($("#tabs"), ["All", ...categories()].map((c, i) => `<button id="cat${i}" data-act="cat" data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join("").replace("<button", `<button class="veg" id="vegBtn" data-act="veg" aria-pressed="${vegOnly}">🟢 Veg only</button><button`));
   const term = search.trim().toLowerCase();
-  const shown = list.filter(m => (cat === "All" || m.category === cat) && (m.name + " " + m.description).toLowerCase().includes(term));
-  paint($("#items"), shown.map(m => `<article class="card item">
+  const shown = list.filter(m => (cat === "All" || m.category === cat) && (!vegOnly || m.dietary === "veg") && (m.name + " " + m.description).toLowerCase().includes(term));
+  const inCart = id => cart.find(l => l.id === id)?.qty || 0;
+  paint($("#items"), shown.map(m => `<article class="card item${inCart(m.id) ? " in" : ""}">
       ${diet(m.dietary)}<h3>${esc(m.name)}</h3><p>${esc(m.description)}</p>
       <div class="row"><span class="price">${money(m.price)}</span>
-      <button class="primary" id="add-${esc(m.id)}" data-act="add" data-id="${esc(m.id)}" ${m.is_available && !stale() ? "" : "disabled"}>${m.is_available ? "Add +" : "Sold out"}</button></div>
+      ${inCart(m.id) && m.is_available && !stale() ? stepper(m.id, inCart(m.id), "m") : `<button class="add" id="add-${esc(m.id)}" data-act="add" data-id="${esc(m.id)}" ${m.is_available && !stale() ? "" : "disabled"}>${m.is_available ? "Add +" : "Sold out"}</button>`}</div>
     </article>`).join("") || `<p>${!S.loaded && !stale() ? "Loading the menu…" : "No items match. Try another word or category."}</p>`);
   renderCart();
+  renderTrack();
 }
 
 function renderCart() {
   const lines = cartDetail(), t = totals(lines, S.settings.gst_percent), n = lines.reduce((a, l) => a + l.qty, 0);
   $$("[data-count]").forEach(e => e.textContent = n);
   $("#fabTotal").textContent = money(t.total);
+  $("#cartbar").hidden = !n;
   paint($("#cartLines"), lines.map(l => `<div class="cline">
       <div class="row"><b>${esc(l.name)}</b><span>${money(paise(l.price) * l.qty / 100)}</span></div>
       ${l.is_available ? "" : `<div class="err">Sold out: please remove this item</div>`}
-      <div class="row" style="margin:6px 0"><span class="qty">
-        <button type="button" id="dec-${esc(l.id)}" data-act="qty" data-id="${esc(l.id)}" data-d="-1" aria-label="Less">−</button><b>${l.qty}</b>
-        <button type="button" id="inc-${esc(l.id)}" data-act="qty" data-id="${esc(l.id)}" data-d="1" aria-label="More">+</button></span>
-        <button type="button" class="link" data-act="remove" data-id="${esc(l.id)}">Remove</button></div>
-      <input id="note-${esc(l.id)}" data-note="${esc(l.id)}" value="${esc(l.note)}" maxlength="120" placeholder="Note: less sugar, oat milk…" aria-label="Note for ${esc(l.name)}">
+      <div class="row" style="margin:6px 0">${stepper(l.id, l.qty, "c")}
+        <span>${l.note || openNotes.has(l.id) ? "" : `<button type="button" class="link" data-act="note" data-id="${esc(l.id)}">+ Add note</button> · `}
+        <button type="button" class="link" data-act="remove" data-id="${esc(l.id)}">Remove</button></span></div>
+      ${l.note || openNotes.has(l.id) ? `<input id="note-${esc(l.id)}" data-note="${esc(l.id)}" value="${esc(l.note)}" maxlength="120" placeholder="Less sugar, oat milk…" aria-label="Note for ${esc(l.name)}">` : ""}
     </div>`).join("") || "<p>Your cart is empty. Add something tempting from the menu.</p>");
   $("#totals").innerHTML = `<div><span>Subtotal</span><span>${money(t.sub)}</span></div>
     <div><span>GST (${S.settings.gst_percent}%)</span><span>${money(t.gst)}</span></div>
@@ -429,35 +517,44 @@ $("#checkout").addEventListener("submit", async e => {
   try {
     const o = await submitOrder("cart", type, w, phone, f.note.value.trim(), lines.map(l => ({ id: l.id, qty: l.qty, note: (l.note || "").trim() })));
     cart = []; store.set("bt_cart", cart); f.note.value = "";
-    $("#drawer").classList.remove("open");
+    openDrawer(false);
+    store.set("bt_me", { type, who: w, phone });
+    store.set("bt_last", { id: o.id, code: o.order_code, status: o.status, at: Date.now() });
+    render();
     $("#doneDlg").innerHTML = `<h2>Order placed</h2><p style="font-size:2rem;margin:0"><b>#${esc(o.order_code)}</b></p>
       <p>${o.order_type === "dine-in" ? "Dine-In · Table " : "Takeaway · "}${esc(o.table_or_customer)}</p>
       <ul>${o.items_json.map(l => `<li>${l.qty} × ${esc(l.name)}${l.note ? ` <i>(${esc(l.note)})</i>` : ""}</li>`).join("")}</ul>
       <div class="totals"><div><span>Subtotal</span><span>${money(o.subtotal)}</span></div><div><span>GST (${Number(o.gst_percent)}%)</span><span>${money(o.gst_amount)}</span></div>
       <div class="grand"><span>Grand Total</span><span>${money(o.total)}</span></div></div>
       ${CLOUD ? "" : `<p class="notice">Demo mode: this order is saved on this device only.</p>`}
-      <p><button class="primary" data-act="closeDlg">Done</button></p>`;
+      <p>Follow its progress at the top of this page.</p><p><button class="primary" data-act="closeDlg">Done</button></p>`;
     $("#doneDlg").showModal();
   } catch (x) { err.textContent = "Order not confirmed: " + x.message + ". Try again or tell our staff."; refresh(); }
   finally { sending = false; renderCart(); }
 });
+
+function openDrawer(open) {
+  $("#drawer").classList.toggle("open", open); $("#shade").hidden = !open; document.body.classList.toggle("lock", open);
+}
 
 /* ---------- events ---------- */
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const { act, id } = b.dataset;
   if (act === "scroll") document.getElementById(b.dataset.to).scrollIntoView();
-  else if (act === "cart") $("#drawer").classList.add("open");
-  else if (act === "cartClose") $("#drawer").classList.remove("open");
+  else if (act === "cart") openDrawer(true);
+  else if (act === "cartClose") openDrawer(false);
+  else if (act === "veg") { vegOnly = !vegOnly; render(); }
+  else if (act === "dismiss") { store.set("bt_last", null); renderTrack(); }
+  else if (act === "note") { openNotes.add(id); renderCart(); $("#note-" + CSS.escape(id)).focus(); }
   else if (act === "cat") { cat = b.dataset.cat; render(); }
   else if (act === "add" || act === "qty") {
     let l = cart.find(x => x.id === id);
     if (!l) cart.push(l = { id, qty: 0, note: "" });
     l.qty = Math.min(50, l.qty + (act === "add" ? 1 : Number(b.dataset.d)));
-    cart = cart.filter(x => x.qty > 0); store.set("bt_cart", cart); $("#cartErr").textContent = ""; renderCart();
-    if (act === "add") toast("Added to cart");
+    cart = cart.filter(x => x.qty > 0); store.set("bt_cart", cart); $("#cartErr").textContent = ""; renderHome();
   }
-  else if (act === "remove") { cart = cart.filter(x => x.id !== id); store.set("bt_cart", cart); renderCart(); }
+  else if (act === "remove") { cart = cart.filter(x => x.id !== id); store.set("bt_cart", cart); renderHome(); }
   else if (act === "closeDlg") b.closest("dialog").close();
 
 });
@@ -472,13 +569,21 @@ document.addEventListener("change", e => {
   $("#whoLabel").textContent = dine ? "Table number" : "Customer name";
   e.target.form.elements.who.value = "";
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape") $("#drawer").classList.remove("open"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") openDrawer(false); });
 const oldLink = () => { if (location.hash.startsWith("#/counter")) location.replace("counter.html"); };   // old #/counter links still work
 addEventListener("hashchange", oldLink); oldLink();
 $("#addr").textContent = CAFE_INFO.address; $("#hours").textContent = CAFE_INFO.hours; $("#phone").textContent = CAFE_INFO.phone;
 $("#year").textContent = new Date().getFullYear();
+/* remember the customer; a table QR code such as ?table=5 fills in the table */
+{
+  const f = $("#checkout").elements, me = store.get("bt_me", null), table = new URLSearchParams(location.search).get("table");
+  if (me) { f.type.value = me.type; f.who.value = me.type === "takeaway" ? me.who : ""; f.phone.value = me.phone || ""; }
+  if (table && /^[A-Za-z0-9-]{1,10}$/.test(table)) { f.type.value = "dine-in"; f.who.value = table; }
+  $("#whoLabel").textContent = f.type.value === "dine-in" ? "Table number" : "Customer name";
+}
+addEventListener("storage", checkStatus);
 render();
-start();
+start().then(checkStatus);
 </script>
 </body>
 </html>

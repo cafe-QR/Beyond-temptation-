@@ -92,6 +92,32 @@ dialog::backdrop{background:#1a0f0aaa}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media (max-width:430px){.hide-sm{display:none}}
 @media (max-width:600px){#counter .nav{position:static}.nav button{padding:.35rem .7rem;font-size:.85rem}.nav .brand{width:100%}}
+
+/* ---- polish ---- */
+body{-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,.btn{transition:transform .12s,box-shadow .2s,background-color .2s;min-height:42px}
+button:not(:disabled):hover,.btn:hover{box-shadow:0 4px 14px #2b1a1224}
+button:not(:disabled):active,.btn:active{transform:scale(.96)}
+input,select,textarea{font-size:16px;transition:border-color .2s,box-shadow .2s}
+input:focus,textarea:focus,select:focus{border-color:var(--terra);box-shadow:0 0 0 3px #a94a2826;outline:0}
+.card{box-shadow:0 1px 2px #2b1a120d,0 8px 24px #2b1a120a}
+#toast{animation:rise .2s ease-out}
+dialog[open]{animation:pop .2s ease-out}
+@keyframes rise{from{opacity:0;margin-bottom:-10px}}
+@keyframes pop{from{opacity:0;transform:translateY(14px)}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.stats .card{padding:10px 14px}
+.stats b{display:block;font:700 1.5rem Fraunces,Georgia,serif}
+.stats small{color:var(--mute);font-weight:600}
+.board{display:grid;gap:14px;grid-template-columns:repeat(3,1fr);align-items:start}
+.col{background:#f1e5d0;border-radius:18px;padding:10px;display:grid;gap:10px}
+.col h2{font-size:1.1rem;margin:2px 6px}
+.col p{margin:0 6px;color:var(--mute)}
+.order.New{background:#fff6ee}
+.late{color:var(--red)}
+.actions button:first-child{flex:1 1 100%;padding:.75rem}
+.actions .primary,.actions .dark{font-size:1rem}
+@media (max-width:860px){.board{grid-template-columns:1fr}}
 @page{margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important}
@@ -144,11 +170,12 @@ dialog::backdrop{background:#1a0f0aaa}
     </div>
 
     <main id="desk" hidden>
+      <div class="stats" id="stats"></div>
       <div class="row" style="margin:16px 0">
         <div class="tabs" id="deskTabs"></div>
         <button class="primary" data-act="walkin">+ New Walk-In Order</button>
       </div>
-      <div id="ordersView"><div id="orders" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr));margin-bottom:40px"></div></div>
+      <div id="ordersView"><div id="orders" style="margin-bottom:40px"></div></div>
       <div id="manageView" class="cols" style="margin-bottom:40px" hidden>
         <div class="card">
           <div class="row"><h3>Menu</h3><button class="dark" data-act="editItem">+ Add item</button></div>
@@ -164,8 +191,8 @@ dialog::backdrop{background:#1a0f0aaa}
             <p><button class="primary">Save settings</button></p>
           </form>
           <hr style="border:0;border-top:1px solid var(--line)">
-          <p>Reset removes <b>all orders</b> and restores the sample menu and 5% GST.</p>
-          <button class="danger" data-act="reset">Reset Demo Data</button>
+          <p>Reset removes <b>all real and test orders</b> and restores the sample menu and 5% GST.</p>
+          <button class="danger" data-act="reset">Reset all data</button>
         </div>
       </div>
     </main>
@@ -336,7 +363,7 @@ async function refresh() {
     if (S.staff) {
       const [open, recent] = await Promise.all([
         q(sb.from("orders").select("*").in("status", ["New", "Preparing", "Ready"]).order("created_at", { ascending: false })),
-        q(sb.from("orders").select("*").order("created_at", { ascending: false }).limit(100))
+        q(sb.from("orders").select("*").order("created_at", { ascending: false }).limit(500))
       ]);
       if (S.staff) setOrders([...new Map([...recent, ...open].map(o => [o.id, o])).values()]);
     } else render();
@@ -461,11 +488,14 @@ function renderCounter() {
   paint($("#deskTabs"), [["active", `Live queue (${count("active")})`], ["done", `Completed (${count("done")})`], ["cancelled", `Cancelled (${count("cancelled")})`], ["manage", "Menu & Settings"]]
     .map(([k, l]) => `<button id="tab-${k}" data-act="tab" data-tab="${k}" aria-pressed="${k === deskTab}">${l}</button>`).join(""));
   $("#ordersView").hidden = deskTab === "manage"; $("#manageView").hidden = deskTab !== "manage";
+  const today = S.orders.filter(o => o.status !== "Cancelled" && new Date(o.created_at).toDateString() === new Date().toDateString());
+  $("#stats").innerHTML = [["Orders today", today.length], ["Sales today", "₹" + Math.round(today.reduce((a, o) => a + paise(o.total), 0) / 100).toLocaleString("en-IN")], ["Waiting now", count("active")]]
+    .map(([l, v]) => `<div class="card"><small>${l}</small><b>${v}</b></div>`).join("");
   if (deskTab === "manage") return renderManage();
 
   let list = S.orders.filter(o => groups[deskTab].includes(o.status));
   if (deskTab === "active") list = list.reverse();   // oldest first
-  paint($("#orders"), list.map(o => {
+  const card = o => {
     const id = esc(o.id), n = NEXT[o.status];
     return `<article class="card order ${esc(o.status)}">
       <div class="row"><h3>#${esc(o.order_code)}</h3><span class="badge">${esc(o.status)}</span></div>
@@ -481,7 +511,13 @@ function renderCounter() {
         ${o.status === "Cancelled" ? "" : `<button id="bill-${id}" data-act="bill" data-id="${id}">Print Bill</button>`}
         ${n ? `<button class="danger" id="x-${id}" data-act="status" data-id="${id}" data-to="Cancelled">Cancel</button>` : ""}
       </div></article>`;
-  }).join("") || "<p>No orders here yet.</p>");
+  };
+  paint($("#orders"), deskTab === "active"
+    ? `<div class="board">${[["New", "New"], ["Preparing", "Preparing"], ["Ready", "Ready to serve"]].map(([st, label]) => {
+        const col = list.filter(o => o.status === st);
+        return `<section class="col" style="padding:10px"><h2>${label} (${col.length})</h2>${col.map(card).join("") || "<p>Nothing here.</p>"}</section>`;
+      }).join("")}</div>`
+    : list.length ? `<div class="grid">${list.map(card).join("")}</div>` : "<p>No orders here yet.</p>");
 }
 
 let settingsDirty = false;
@@ -490,6 +526,7 @@ function renderManage() {
     const rows = S.menu.filter(m => m.category === c);
     return rows.length ? `<h3 style="margin:14px 0 0;font-size:1rem">${esc(c)}</h3>` + rows.map(m => `<div class="mrow">
       <div class="grow"><b>${esc(m.name)}</b> · ${money(m.price)}<br>${diet(m.dietary)} ${m.is_available ? "" : "<b class='err'>Sold out</b>"}</div>
+      <button id="av-${esc(m.id)}" data-act="avail" data-id="${esc(m.id)}">${m.is_available ? "Mark sold out" : "Back in stock"}</button>
       <button id="ed-${esc(m.id)}" data-act="editItem" data-id="${esc(m.id)}">Edit</button>
       <button id="del-${esc(m.id)}" class="danger" data-act="delItem" data-id="${esc(m.id)}">Delete</button></div>`).join("") : "";
   }).join("") || "<p>The menu is empty. Add your first item.</p>");
@@ -709,10 +746,11 @@ document.addEventListener("click", async e => {
     renderWalk();
   }
   else if (act === "editItem") openItem(id);
+  else if (act === "avail") { const m = S.menu.find(x => x.id === id); if (m) { b.disabled = true; if (!(await save(() => api().saveItem({ id, is_available: !m.is_available }), m.name + (m.is_available ? " marked sold out" : " is back")))) b.disabled = false; } }
   else if (act === "delItem") { const m = S.menu.find(x => x.id === id); if (m && confirm("Delete " + m.name + " from the menu?")) await save(() => api().deleteItem(id), "Item deleted"); }
   else if (act === "reset") {
-    const sure = CLOUD ? prompt("This permanently deletes ALL cloud orders. Type RESET to continue.") === "RESET" : confirm("Delete all demo orders and restore the sample menu?");
-    if (sure) { settingsDirty = false; known = null; await save(() => api().reset(), "Demo data reset"); }
+    const sure = CLOUD ? prompt("This permanently deletes ALL orders and your menu changes. Type RESET to continue.") === "RESET" : confirm("Delete all orders and restore the sample menu?");
+    if (sure) { settingsDirty = false; known = null; await save(() => api().reset(), "Data reset"); }
   }
 });
 document.addEventListener("input", e => {
@@ -729,7 +767,8 @@ document.addEventListener("change", e => {
 /* keep the counter screen awake, so orders are not missed */
 const stayAwake = () => { if (!document.hidden && navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); };
 document.addEventListener("visibilitychange", stayAwake); document.addEventListener("click", stayAwake, { once: true }); stayAwake();
-setInterval(() => $$("[data-since]").forEach(e => e.textContent = elapsed(e.dataset.since)), 1000);
+setInterval(() => $$("[data-since]").forEach(e => { e.textContent = elapsed(e.dataset.since); e.classList.toggle("late", Date.now() - new Date(e.dataset.since) > 10 * 60e3); }), 1000);
+setInterval(() => { if (unlocked() && S.orders.some(o => o.status === "New")) chime(); }, 20000);   // keep ringing until accepted
 
 render();
 start();
