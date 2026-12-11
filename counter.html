@@ -7,6 +7,10 @@
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#2b1a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="cafe.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="cafe-192.png">
 <script src="config.js"></script>
 <script src="qr.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
@@ -128,6 +132,19 @@ dialog[open]{animation:pop .2s ease-out}
 .actions button:first-child{flex:1 1 100%;padding:.75rem}
 .actions .primary,.actions .dark{font-size:1rem}
 @media (max-width:860px){.board{grid-template-columns:1fr}}
+.counter-actions{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:16px 0}
+.counter-actions .tabs{flex:1;min-width:0}
+.counter-actions button{min-height:44px}
+.counter-actions .primary{white-space:nowrap}
+.counter-subtabs{margin:0 0 12px}
+.counter-subtabs button,.mrow button{min-height:40px}
+.counter-modes button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.settings-stack{display:grid;gap:16px;margin-bottom:32px}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:10px 0}
+.settings-row:last-child{border-bottom:0}
+.settings-row button{min-width:135px}
+.customer-link{overflow-wrap:anywhere}
+#print .instagram-qr{display:block;width:26mm;height:26mm;margin:5px auto 2px}
 @page{margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important}
@@ -158,13 +175,6 @@ dialog[open]{animation:pop .2s ease-out}
   <nav class="nav"><div class="wrap">
     <span class="brand">Staff Counter</span>
     <span id="badge" class="badge"></span>
-    <button data-act="sound" id="soundBtn"></button>
-    <button data-act="width" id="widthBtn"></button>
-    <button data-act="method" id="methodBtn"></button>
-    <button data-act="pinToggle" id="pinBtn" data-staff></button>
-    <button data-act="lock" id="lockBtn" data-staff>Lock</button>
-    <button data-act="signout" id="outBtn" data-staff>Sign out</button>
-    <button data-act="home">Customer page</button>
   </div></nav>
 
   <div class="wrap">
@@ -185,16 +195,36 @@ dialog[open]{animation:pop .2s ease-out}
     </div>
 
     <main id="desk" hidden>
-      <div class="stats" id="stats"></div>
-      <div class="row" style="margin:16px 0">
-        <div class="tabs" id="deskTabs"></div>
-        <button class="primary" data-act="walkin">+ New Walk-In Order</button>
+      <div class="counter-actions">
+        <div class="tabs counter-modes" id="deskTabs" aria-label="Counter sections"></div>
+        <button class="primary" data-act="walkin">+ NEW WALK IN ORDER</button>
       </div>
+      <div class="tabs counter-subtabs" id="subTabs" aria-label="Section views"></div>
+      <div id="salesView" hidden><div class="stats" id="stats"></div></div>
       <div id="ordersView"><div id="orders" style="margin-bottom:40px"></div></div>
       <div id="manageView" class="cols" style="margin-bottom:40px" hidden>
         <div class="card">
-          <div class="row"><h3>Menu</h3><button class="dark" data-act="editItem">+ Add item</button></div>
+          <div class="row"><div><h3>Menu</h3><p>Manage items, prices, categories, photos, dietary tags and availability.</p></div><button class="dark" data-act="editItem">+ Add item</button></div>
           <div id="mlist"></div>
+        </div>
+      </div>
+      <div id="settingsView" class="settings-stack" hidden>
+        <div class="card">
+          <h3>Counter settings</h3>
+          <div class="settings-row"><span>Chime</span><button data-act="sound" id="soundBtn"></button></div>
+          <div class="settings-row"><span>Paper size</span><button data-act="width" id="widthBtn"></button></div>
+          <div class="settings-row"><span>Print via</span><button data-act="method" id="methodBtn"></button></div>
+          <div class="settings-row"><span>PIN lock</span><button data-act="pinToggle" id="pinBtn" data-staff></button></div>
+          <div class="settings-row"><span>Counter access</span><span><button data-act="lock" id="lockBtn" data-staff>Lock</button> <button data-act="signout" id="outBtn" data-staff>Sign out</button></span></div>
+        </div>
+        <div class="card">
+          <h3>Customer page</h3>
+          <p>Share this link with customers or preview the ordering page.</p>
+          <p class="customer-link"><a id="customerLink" target="_blank" rel="noopener"></a></p>
+          <div class="row" style="justify-content:flex-start">
+            <button data-act="home">Preview customer page</button>
+            <button data-act="copyCustomerLink">Copy customer link</button>
+          </div>
         </div>
         <div class="card">
           <h3>Cafe settings</h3>
@@ -210,7 +240,7 @@ dialog[open]{animation:pop .2s ease-out}
           <p>Reset removes <b>all real and test orders</b> and restores the sample menu and 5% GST.</p>
           <button class="danger" data-act="reset">Reset all data</button>
         </div>
-        <div class="card" style="grid-column:1/-1">
+        <div class="card" style="margin-top:8px">
           <h3>Table QR codes</h3>
           <p>Each QR opens your menu with that table already filled in. Print them and put one on every table.</p>
           <form id="qrForm" novalidate>
@@ -232,7 +262,8 @@ dialog[open]{animation:pop .2s ease-out}
   <form id="itemForm">
     <h3 id="itemTitle"></h3>
     <label>Name</label><input name="name" required maxlength="80">
-    <label>Category</label><select name="category"></select>
+    <label>Category</label><input name="category" list="categoryOptions" required maxlength="80" autocomplete="off">
+    <datalist id="categoryOptions"></datalist>
     <label>Price (₹)</label><input name="price" type="number" min="1" max="100000" step="0.01" required>
     <label>Photo</label><input name="photo" type="file" accept="image/*">
     <img id="photoPreview" alt="" style="width:140px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin-top:8px" hidden>
@@ -362,7 +393,16 @@ const LocalAPI = {
   async setPayment(id, status, method) { writeDB(d => { const o = d.orders.find(x => x.id === id); if (o) { o.payment_status = status; o.payment_method = method; } }); },
   async deleteOrder(id) { writeDB(d => d.orders = d.orders.filter(o => o.id !== id)); },
   async setStatus(id, status) { writeDB(d => { const o = d.orders.find(x => x.id === id); if (o) o.status = status; }); },
-  async saveItem(item) { writeDB(d => { const i = d.menu.findIndex(m => m.id === item.id); if (i >= 0) d.menu[i] = { ...d.menu[i], ...item }; else d.menu.push({ ...item, id: uuid(), sort_order: Math.max(0, ...d.menu.map(m => m.sort_order)) + 1 }); }); },
+  async saveItem(item) {
+    return writeDB(d => {
+      const i = d.menu.findIndex(m => m.id === item.id);
+      const saved = i >= 0
+        ? (d.menu[i] = { ...d.menu[i], ...item })
+        : { ...item, id: item.id || uuid(), sort_order: Math.max(0, ...d.menu.map(m => Number(m.sort_order) || 0)) + 1 };
+      if (i < 0) d.menu.push(saved);
+      return saved;
+    });
+  },
   async deleteItem(id) { writeDB(d => d.menu = d.menu.filter(m => m.id !== id)); },
   async saveSettings(s) { writeDB(d => d.settings = s); },
   async reset() { writeDB(d => { d.menu = structuredClone(SEED_MENU); d.settings = { ...SEED_SETTINGS }; d.orders = []; d.seq = 101; }); }
@@ -389,9 +429,17 @@ const CloudAPI = {
     history = history.filter(o => o.id !== id);
   },
   async saveItem(item) {
-    const row = { ...item }; delete row.id;
-    if (item.id) staffRows(await q(sb.from("menu_items").update(row).eq("id", item.id).select()));
-    else staffRows(await q(sb.from("menu_items").insert({ ...row, sort_order: Math.max(0, ...S.menu.map(m => m.sort_order)) + 1 }).select()));
+    const row = { ...item };
+    delete row.id;
+    let saved;
+    if (item.id) saved = await q(sb.from("menu_items").update(row).eq("id", item.id).select().single());
+    else saved = await q(sb.from("menu_items").insert({
+      ...row,
+      id: uuid(),
+      sort_order: Math.max(0, ...S.menu.map(m => Number(m.sort_order) || 0)) + 1
+    }).select().single());
+    if (!saved) throw new Error("The menu item was not returned after saving");
+    return { ...saved, price: Number(saved.price) };
   },
   async deleteItem(id) { staffRows(await q(sb.from("menu_items").delete().eq("id", id).select())); },
   async saveSettings(s) { staffRows(await q(sb.from("cafe_settings").update({ ...s, updated_at: new Date().toISOString() }).eq("id", 1).select())); },
@@ -497,7 +545,8 @@ async function start() {
 }
 
 /* ---------- UI state ---------- */
-let deskTab = "active";
+let deskMode = "updates";
+let deskTab = "queue";
 let walk = {};   // id -> {qty, note}
 let method = store.get("bt_method", "browser") === "rawbt" ? "rawbt" : "browser";
 let width = store.get("bt_width", "80") === "58" ? "58" : "80";
@@ -559,18 +608,40 @@ function renderCounter() {
   $("#pinBtn").textContent = "PIN lock: " + (pinOn ? "on" : "off");
   if (!open) return;
 
-  const groups = { active: ["New", "Preparing", "Ready"], done: ["Completed"], cancelled: ["Cancelled"] };
-  const count = k => S.orders.filter(o => groups[k].includes(o.status)).length;
-  paint($("#deskTabs"), [["active", `Live queue (${count("active")})`], ["done", `Completed (${count("done")})`], ["cancelled", `Cancelled (${count("cancelled")})`], ["manage", "Menu & Settings"]]
-    .map(([k, l]) => `<button id="tab-${k}" data-act="tab" data-tab="${k}" aria-pressed="${k === deskTab}">${l}</button>`).join(""));
-  $("#ordersView").hidden = deskTab === "manage"; $("#manageView").hidden = deskTab !== "manage";
-  const today = S.orders.filter(o => o.status !== "Cancelled" && new Date(o.created_at).toDateString() === new Date().toDateString());
-  $("#stats").innerHTML = [["Orders today", today.length], ["Sales today", "₹" + Math.round(today.reduce((a, o) => a + paise(o.total), 0) / 100).toLocaleString("en-IN")], ["Waiting now", count("active")]]
-    .map(([l, v]) => `<div class="card"><small>${l}</small><b>${v}</b></div>`).join("");
-  if (deskTab === "manage") return renderManage();
+  const modes = [["updates", "Order's Update"], ["cc", "C.C."], ["sales", "Sale's"], ["edit", "Edit"], ["settings", "Setting"]];
+  paint($("#deskTabs"), modes.map(([key, label]) =>
+    `<button id="mode-${key}" data-act="mode" data-mode="${key}" aria-pressed="${key === deskMode}">${label}</button>`
+  ).join(""));
+  const subviews = deskMode === "updates"
+    ? [["queue", "Live Queue"], ["preparing", "Preparing"], ["ready", "Ready"]]
+    : deskMode === "cc"
+      ? [["cancelled", "Cancelled"], ["complete", "Complete"]]
+      : [];
+  $("#subTabs").hidden = !subviews.length;
+  paint($("#subTabs"), subviews.map(([key, label]) => {
+    const status = { preparing: "Preparing", ready: "Ready", cancelled: "Cancelled", complete: "Completed" }[key];
+    const count = key === "queue"
+      ? S.orders.filter(o => ["New", "Preparing", "Ready"].includes(o.status)).length
+      : S.orders.filter(o => o.status === status).length;
+    return `<button id="tab-${key}" data-act="tab" data-tab="${key}" aria-pressed="${key === deskTab}">${label} (${count})</button>`;
+  }).join(""));
+  $("#salesView").hidden = deskMode !== "sales";
+  $("#ordersView").hidden = !["updates", "cc"].includes(deskMode);
+  $("#manageView").hidden = deskMode !== "edit";
+  $("#settingsView").hidden = deskMode !== "settings";
+  if (deskMode === "edit") return renderManage();
+  if (deskMode === "settings") return renderSettings();
+  if (deskMode === "sales") return renderSales();
 
-  let list = S.orders.filter(o => groups[deskTab].includes(o.status));
-  if (deskTab === "active") list = list.reverse();   // oldest first
+  const filters = {
+    queue: ["New", "Preparing", "Ready"],
+    preparing: ["Preparing"],
+    ready: ["Ready"],
+    cancelled: ["Cancelled"],
+    complete: ["Completed"]
+  };
+  let list = S.orders.filter(o => filters[deskTab].includes(o.status));
+  if (deskTab === "queue") list = list.reverse();   // oldest first
   const card = o => {
     const id = esc(o.id), n = NEXT[o.status];
     return `<article class="card order ${esc(o.status)}">
@@ -590,7 +661,7 @@ function renderCounter() {
         <button class="danger" id="rm-${id}" data-act="delOrder" data-id="${id}">Delete</button>
       </div></article>`;
   };
-  paint($("#orders"), deskTab === "active"
+  paint($("#orders"), deskTab === "queue"
     ? `<div class="board">${[["New", "New"], ["Preparing", "Preparing"], ["Ready", "Ready to serve"]].map(([st, label]) => {
         const col = list.filter(o => o.status === st);
         return `<section class="col" style="padding:10px"><h2>${label} (${col.length})</h2>${col.map(card).join("") || "<p>Nothing here.</p>"}</section>`;
@@ -609,7 +680,27 @@ function renderManage() {
       <button id="ed-${esc(m.id)}" data-act="editItem" data-id="${esc(m.id)}">Edit</button>
       <button id="del-${esc(m.id)}" class="danger" data-act="delItem" data-id="${esc(m.id)}">Delete</button></div>`).join("") : "";
   }).join("") || "<p>The menu is empty. Add your first item.</p>");
-  if (!settingsDirty) { const f = $("#settingsForm"); Object.keys(SEED_SETTINGS).forEach(k => f.elements[k].value = S.settings[k] ?? ""); }
+}
+
+function renderSales() {
+  const today = S.orders.filter(o => o.status !== "Cancelled" && new Date(o.created_at).toDateString() === new Date().toDateString());
+  const waiting = S.orders.filter(o => ["New", "Preparing", "Ready"].includes(o.status));
+  const total = Math.round(today.reduce((sum, o) => sum + paise(o.total), 0) / 100).toLocaleString("en-IN");
+  paint($("#stats"), [
+    ["Orders Today", today.length],
+    ["Sale's Today", "₹" + total],
+    ["Waiting Now", waiting.length]
+  ].map(([label, value]) => `<article class="card"><small>${label}</small><b>${value}</b></article>`).join(""));
+}
+
+function renderSettings() {
+  if (!settingsDirty) {
+    const f = $("#settingsForm");
+    Object.keys(SEED_SETTINGS).forEach(k => { if (f.elements[k]) f.elements[k].value = S.settings[k] ?? ""; });
+  }
+  const link = new URL("index.html", location.href);
+  $("#customerLink").href = link.href;
+  $("#customerLink").textContent = link.href;
 }
 
 function renderWalk() {
@@ -655,7 +746,7 @@ $("#walkForm").addEventListener("submit", async e => {
   walkSending = true; $("#walkBtn").disabled = true;
   try {
     const o = await submitOrder("walk", type, w, "", f.note.value.trim(), items);
-    walk = {}; e.target.reset(); $("#walkDlg").close(); deskTab = "active"; toast("Order #" + o.order_code + " sent to kitchen"); await refresh(); render();
+    walk = {}; e.target.reset(); $("#walkDlg").close(); deskMode = "updates"; deskTab = "queue"; toast("Order #" + o.order_code + " sent to kitchen"); await refresh(); render();
   } catch (x) { err.textContent = "Not sent: " + x.message; }
   finally { walkSending = false; $("#walkBtn").disabled = false; }
 });
@@ -725,7 +816,7 @@ function openItem(id) {
   const f = $("#itemForm"), m = S.menu.find(x => x.id === id);
   f.reset(); f.dataset.id = m ? m.id : "";
   $("#itemTitle").textContent = m ? "Edit item" : "Add item";
-  f.elements.category.innerHTML = categories().map(c => `<option>${esc(c)}</option>`).join("");
+  $("#categoryOptions").innerHTML = categories().map(c => `<option value="${esc(c)}"></option>`).join("");
   f.elements.is_available.checked = m ? m.is_available : true;
   if (m) ["name", "category", "price", "description", "dietary"].forEach(k => f.elements[k].value = m[k]);
   photoState = { old: m?.image_url || "", removed: false };
@@ -734,8 +825,8 @@ function openItem(id) {
 }
 $("#itemForm").addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target.elements;
-  const item = { name: f.name.value.trim(), category: f.category.value, price: Math.round(Number(f.price.value) * 100) / 100, description: f.description.value.trim(), dietary: f.dietary.value, is_available: f.is_available.checked };
-  if (!item.name || !(item.price > 0)) return toast("Enter a name and a price above ₹0.");
+  const item = { name: f.name.value.trim(), category: f.category.value.trim(), price: Math.round(Number(f.price.value) * 100) / 100, description: f.description.value.trim(), dietary: f.dietary.value, is_available: f.is_available.checked };
+  if (!item.name || !item.category || !(item.price > 0)) return toast("Enter a name, category and a price above ₹0.");
   if (e.target.dataset.id) item.id = e.target.dataset.id;
   const btn = e.target.querySelector(".primary"); if (btn.disabled) return; btn.disabled = true;
   const file = f.photo.files[0], before = photoState.old;
@@ -743,7 +834,11 @@ $("#itemForm").addEventListener("submit", async e => {
   const done = await save(async () => {
     if (file) item.image_url = uploaded = await uploadPhoto(await shrink(file));
     else if (photoState.removed) item.image_url = "";
-    await api().saveItem(item);
+    const saved = await api().saveItem(item);
+    const index = S.menu.findIndex(m => m.id === saved.id);
+    if (index < 0) S.menu.push(saved); else S.menu[index] = saved;
+    if (CLOUD) store.set("bt_cache", { menu: S.menu, settings: S.settings });
+    render();
   }, "Menu updated");
   if (done) { $("#itemDlg").close(); if ("image_url" in item && before !== item.image_url) dropPhoto(before); }
   else if (uploaded) dropPhoto(uploaded);
@@ -797,6 +892,11 @@ function escpos(o, kind) {
     if (o.payment_status === "Paid") { put(rule); put("PAID" + (o.payment_method ? " - " + o.payment_method.toUpperCase() : ""), { center: true, bold: true, size: 1 }); }
     else if (window.UPI && upiId()) { put(rule); put("Scan to pay by UPI", { center: true }); t += qrCommand(upiLink(o.total, o.order_code)); }
     put(rule); put("Thank you for giving in to temptation.", { center: true }); put("Visit again!", { center: true });
+    if (/^https?:\/\//i.test(S.settings.instagram_url || "")) {
+      put("Follow us on Instagram", { center: true, bold: true });
+      t += qrCommand(S.settings.instagram_url.trim());
+      put(S.settings.instagram_url.trim(), { center: true });
+    }
   }
   return t + "\x1bd\x04\x1dV\x42\x00";   // feed, then cut (ignored by printers without a cutter)
 }
@@ -872,7 +972,8 @@ function printTicket(o, kind) {
       ${b.off ? line("Round off", b.off) : ""}
       <tr class="big"><td colspan="2">TOTAL</td><td class="n">₹${b.rounded}</td></tr></table><hr>
       ${o.payment_status === "Paid" ? `<div class="c big">PAID${o.payment_method ? " · " + esc(o.payment_method) : ""}</div><hr>` : window.QR && upiId() ? `<div class="c">Scan to pay by UPI</div><div style="width:32mm;margin:2mm auto">${QR.svg(upiLink(o.total, o.order_code))}</div>` : ""}
-      <div class="c">Thank you for giving in to temptation.<br>Visit again!</div>`;
+      <div class="c">Thank you for giving in to temptation.<br>Visit again!</div>
+      ${/^https?:\/\//i.test(s.instagram_url || "") ? `<div class="c"><b>Follow us on Instagram</b>${QR && QR.svg ? `<div class="instagram-qr">${QR.svg(s.instagram_url.trim(), "Instagram")}</div>` : ""}${esc(s.instagram_url.trim())}</div>` : ""}`;
   }
   const p = $("#print"); p.className = "w" + width; p.innerHTML = h;
   document.body.classList.add("ticket");
@@ -887,6 +988,10 @@ document.addEventListener("click", async e => {
   const { act, id } = b.dataset;
   if (act === "closeDlg") b.closest("dialog").close();
   else if (act === "home") location.href = "index.html";
+  else if (act === "copyCustomerLink") {
+    try { await navigator.clipboard.writeText($("#customerLink").href); toast("Customer link copied"); }
+    catch (x) { toast("Could not copy the link. Select and copy it above."); }
+  }
   else if (act === "sound") { soundOn = !soundOn; store.set("bt_sound", soundOn); render(); if (soundOn) chime(); }
   else if (act === "method") { method = method === "rawbt" ? "browser" : "rawbt"; store.set("bt_method", method); render(); if (method === "rawbt") toast("Install the RawBT app on this Android device and pair your printer in it."); }
   else if (act === "width") { width = width === "80" ? "58" : "80"; store.set("bt_width", width); render(); }
@@ -894,7 +999,19 @@ document.addEventListener("click", async e => {
   else if (act === "pinToggle") { pinOn = !pinOn; store.set("bt_pin", pinOn); setUnlocked(true); render(); }
   else if (act === "lock") { setUnlocked(false); render(); }
   else if (act === "signout") { try { await sb.auth.signOut(); } catch (x) {} setUnlocked(false); applySession(null); }
-  else if (act === "tab") { deskTab = b.dataset.tab; settingsDirty = false; render(); if (deskTab === "done" || deskTab === "cancelled") loadHistory(); }
+  else if (act === "mode") {
+    deskMode = b.dataset.mode;
+    deskTab = deskMode === "updates" ? "queue" : deskMode === "cc" ? "cancelled" : "";
+    settingsDirty = false;
+    render();
+    if (deskMode === "cc") loadHistory();
+  }
+  else if (act === "tab") {
+    deskTab = b.dataset.tab;
+    settingsDirty = false;
+    render();
+    if (deskMode === "cc") loadHistory();
+  }
   else if (act === "status") {
     const to = b.dataset.to, o = S.orders.find(x => x.id === id);
     if (!o || (to === "Cancelled" && !confirm("Cancel order #" + o.order_code + "?"))) return;
@@ -939,7 +1056,13 @@ document.addEventListener("click", async e => {
     renderWalk();
   }
   else if (act === "editItem") openItem(id);
-  else if (act === "avail") { const m = S.menu.find(x => x.id === id); if (m) { b.disabled = true; if (!(await save(() => api().saveItem({ id, is_available: !m.is_available }), m.name + (m.is_available ? " marked sold out" : " is back")))) b.disabled = false; } }
+  else if (act === "avail") { const m = S.menu.find(x => x.id === id); if (m) { b.disabled = true; if (!(await save(async () => {
+    const saved = await api().saveItem({ id, is_available: !m.is_available });
+    const index = S.menu.findIndex(x => x.id === saved.id);
+    if (index < 0) S.menu.push(saved); else S.menu[index] = saved;
+    if (CLOUD) store.set("bt_cache", { menu: S.menu, settings: S.settings });
+    render();
+  }, m.name + (m.is_available ? " marked sold out" : " is back")))) b.disabled = false; } }
   else if (act === "delItem") { const m = S.menu.find(x => x.id === id); if (m && confirm("Delete " + m.name + " from the menu?")) if (await save(() => api().deleteItem(id), "Item deleted")) dropPhoto(m.image_url); }
   else if (act === "reset") {
     const sure = CLOUD ? prompt("This permanently deletes ALL orders and your menu changes. Type RESET to continue.") === "RESET" : confirm("Delete all orders and restore the sample menu?");
@@ -965,6 +1088,9 @@ setInterval(() => { if (unlocked() && S.orders.some(o => o.status === "New" && !
 
 render();
 start();
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("./sw.js").catch(error => console.error("Service worker registration failed:", error));
+}
 </script>
 </body>
 </html>
