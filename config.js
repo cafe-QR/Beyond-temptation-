@@ -1,6 +1,6 @@
 /* ============================ SETUP: EDIT THIS BLOCK ============================ */
-const SUPABASE_URL      = "YOUR_SUPABASE_URL";       // e.g. https://abcd1234.supabase.co
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";  // anon / publishable key. NEVER the service_role / secret key.
+const SUPABASE_URL      = "https://qpmpqgbxqltlbjekored.supabase.co"; // e.g. https://abcd1234.supabase.co
+const SUPABASE_ANON_KEY = "sb_publishable_GDQDMnXngJGEJ6irNbotAg_LOAjfpbT"; // anon / publishable key. NEVER the service_role / secret key.
 const CAFE_INFO = {                                   // sample details: replace with yours
   address: "12, Temple Road, Indiranagar, Bengaluru 560038",
   hours:   "Mon–Fri 8 am – 10 pm · Sat–Sun 8 am – 11 pm",
