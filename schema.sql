@@ -184,6 +184,29 @@ begin
   end loop;
 end $$;
 
+-- Item photos, UPI payment and deleting orders (same as upgrade.sql)
+
+alter table public.menu_items    add column if not exists image_url text not null default '';
+alter table public.cafe_settings add column if not exists upi_id    text not null default '';
+
+drop policy if exists orders_delete on public.orders;
+create policy orders_delete on public.orders for delete to authenticated using (public.is_staff());
+grant delete on public.orders to authenticated;
+
+-- Photo storage: anyone can view, only staff can upload or remove.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('menu', 'menu', true, 524288, array['image/jpeg'])
+on conflict (id) do update set public = true, file_size_limit = 524288, allowed_mime_types = array['image/jpeg'];
+
+drop policy if exists menu_photo_read   on storage.objects;
+drop policy if exists menu_photo_add    on storage.objects;
+drop policy if exists menu_photo_remove on storage.objects;
+create policy menu_photo_read   on storage.objects for select to authenticated using (bucket_id = 'menu' and public.is_staff());
+create policy menu_photo_add    on storage.objects for insert to authenticated with check (bucket_id = 'menu' and public.is_staff());
+create policy menu_photo_remove on storage.objects for delete to authenticated using (bucket_id = 'menu' and public.is_staff());
+
+notify pgrst, 'reload schema';
+
 -- LAST STEP (after creating your staff user under Authentication > Users):
 -- put that user's email below, remove the leading "--", and run just these two lines.
 -- insert into public.staff (user_id) select id from auth.users where email = 'you@example.com'

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Beyond Temptation — Cafe</title>
 <script src="config.js"></script>
+<script src="qr.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{--ink:#2b1a12;--cream:#fbf5ea;--card:#fffdf8;--line:#e7d9c3;--terra:#a94a28;--gold:#c9962f;--mute:#7a6556;--green:#1f7a45;--red:#a32d23}
@@ -90,6 +91,10 @@ dialog::backdrop{background:#1a0f0aaa}
 @media (max-width:430px){.hide-sm{display:none}}
 
 /* ---- polish ---- */
+.photo{display:block;width:calc(100% + 32px);margin:-16px -16px 6px;aspect-ratio:4/3;object-fit:cover;border-radius:15px 15px 0 0;background:#f0e3cd}
+.qrbox{width:min(240px,100%);margin:10px auto}
+.qrbox svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
+.pay{text-align:center;border-top:1px dashed var(--line);margin-top:14px;padding-top:12px}
 body{-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button,.btn{transition:transform .12s,box-shadow .2s,background-color .2s;min-height:42px}
 button:not(:disabled):hover,.btn:hover{box-shadow:0 4px 14px #2b1a1224}
@@ -261,8 +266,12 @@ function totals(lines, pct) {
   const gst = Math.round(sub * Math.round(pct * 100) / 10000);
   return { sub: sub / 100, gst: gst / 100, total: (sub + gst) / 100 };
 }
+const photo = u => /^(https:\/\/|data:image\/)/.test(u || "") ? u : "";
+const rupees = total => Math.round(Number(total));   // the amount asked for, same as the printed bill
 /* innerHTML that keeps the cursor in a field while live updates arrive */
 function paint(el, html) {
+  if (el._html === html) return;   // nothing changed: do not rebuild (stops photos flickering)
+  el._html = html;
   const a = document.activeElement, keep = a && el.contains(a) && a.id;
   const start = keep ? a.selectionStart : null, end = keep ? a.selectionEnd : null;
   el.innerHTML = html;
@@ -273,7 +282,7 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = fal
 
 /* ---------- seed data ---------- */
 const CATS = ["Hot Coffees & Chai", "Cold Brews & Shakes", "All-Day Bites", "Desserts & Bakes"];
-const SEED_SETTINGS = { cafe_name: "Beyond Temptation", tagline: "Slow coffee, hot chai and a little indulgence.", instagram_url: "https://instagram.com/beyondtemptation", gst_percent: 5 };
+const SEED_SETTINGS = { cafe_name: "Beyond Temptation", tagline: "Slow coffee, hot chai and a little indulgence.", instagram_url: "https://instagram.com/beyondtemptation", gst_percent: 5, upi_id: "" };
 const SEED_MENU = [
   [0,"Masala Chai",60,"Assam tea simmered with ginger and cardamom"],
   [0,"South Indian Filter Coffee",90,"Chicory blend, frothed in a steel tumbler"],
@@ -352,7 +361,8 @@ async function refresh() {
       q(sb.from("cafe_settings").select("*").eq("id", 1))
     ]);
     S.menu = menu.map(m => ({ ...m, price: Number(m.price) }));
-    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent) };
+    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), upi_id: set[0].upi_id || "" };
+    S.hasUpi = "upi_id" in (set[0] || {});
     S.loaded = S.online = true;
     store.set("bt_cache", { menu: S.menu, settings: S.settings });
     render();
@@ -420,7 +430,7 @@ function renderTrack() {
   if (el.hidden) return;
   const i = STEPS.indexOf(o.status);
   paint(el, `<div class="row"><b>Order #${esc(o.code)}${o.status === "Cancelled" ? " was cancelled. Please ask our staff." : o.status === "Ready" ? " is ready!" : ""}</b>
-    <button class="link" id="trackX" data-act="dismiss">Dismiss</button></div>` +
+    <span>${upiOn() && o.total && o.status !== "Cancelled" ? `<button class="primary" id="trackPay" data-act="pay">Pay ₹${rupees(o.total)} by UPI</button> ` : ""}<button class="link" id="trackX" data-act="dismiss">Dismiss</button></span></div>` +
     (i < 0 ? "" : `<div class="steps">${STEP_TEXT.map((t, n) => `<span class="${n <= i ? "on" : ""}">${t}</span>`).join("")}</div>`));
 }
 async function checkStatus() {
@@ -435,6 +445,15 @@ async function checkStatus() {
   if (status === "Ready") { toast("Your order #" + now.code + " is ready!"); try { navigator.vibrate([200, 100, 200]); } catch (e) {} }
 }
 setInterval(checkStatus, 8000);
+
+const upiOn = () => window.QR && UPI.valid(S.settings.upi_id);
+function payBlock(total, code) {
+  if (!upiOn()) return "";
+  const link = UPI.link(S.settings.upi_id, S.settings.cafe_name, rupees(total), code);
+  return `<div class="pay"><b>Pay ₹${rupees(total)} by UPI</b><div class="qrbox">${QR.svg(link)}</div>
+    <p><a class="btn primary" href="${esc(link)}">Open UPI app</a></p>
+    <small>UPI ID: ${esc(S.settings.upi_id)}<br>Please show the payment screen to our staff. You can also pay at the counter.</small></div>`;
+}
 
 function stepper(id, qty, name) {
   return `<span class="qty"><button type="button" id="dec-${name}-${esc(id)}" data-act="qty" data-id="${esc(id)}" data-d="-1" aria-label="Less">−</button><b>${qty}</b>
@@ -458,6 +477,7 @@ function renderHome() {
   const shown = list.filter(m => (cat === "All" || m.category === cat) && (!vegOnly || m.dietary === "veg") && (m.name + " " + m.description).toLowerCase().includes(term));
   const inCart = id => cart.find(l => l.id === id)?.qty || 0;
   paint($("#items"), shown.map(m => `<article class="card item${inCart(m.id) ? " in" : ""}">
+      ${photo(m.image_url) ? `<img class="photo" src="${esc(photo(m.image_url))}" alt="${esc(m.name)}" loading="lazy" decoding="sync">` : ""}
       ${diet(m.dietary)}<h3>${esc(m.name)}</h3><p>${esc(m.description)}</p>
       <div class="row"><span class="price">${money(m.price)}</span>
       ${inCart(m.id) && m.is_available && !stale() ? stepper(m.id, inCart(m.id), "m") : `<button class="add" id="add-${esc(m.id)}" data-act="add" data-id="${esc(m.id)}" ${m.is_available && !stale() ? "" : "disabled"}>${m.is_available ? "Add +" : "Sold out"}</button>`}</div>
@@ -519,7 +539,7 @@ $("#checkout").addEventListener("submit", async e => {
     cart = []; store.set("bt_cart", cart); f.note.value = "";
     openDrawer(false);
     store.set("bt_me", { type, who: w, phone });
-    store.set("bt_last", { id: o.id, code: o.order_code, status: o.status, at: Date.now() });
+    store.set("bt_last", { id: o.id, code: o.order_code, status: o.status, total: o.total, at: Date.now() });
     render();
     $("#doneDlg").innerHTML = `<h2>Order placed</h2><p style="font-size:2rem;margin:0"><b>#${esc(o.order_code)}</b></p>
       <p>${o.order_type === "dine-in" ? "Dine-In · Table " : "Takeaway · "}${esc(o.table_or_customer)}</p>
@@ -527,6 +547,7 @@ $("#checkout").addEventListener("submit", async e => {
       <div class="totals"><div><span>Subtotal</span><span>${money(o.subtotal)}</span></div><div><span>GST (${Number(o.gst_percent)}%)</span><span>${money(o.gst_amount)}</span></div>
       <div class="grand"><span>Grand Total</span><span>${money(o.total)}</span></div></div>
       ${CLOUD ? "" : `<p class="notice">Demo mode: this order is saved on this device only.</p>`}
+      ${payBlock(o.total, o.order_code)}
       <p>Follow its progress at the top of this page.</p><p><button class="primary" data-act="closeDlg">Done</button></p>`;
     $("#doneDlg").showModal();
   } catch (x) { err.textContent = "Order not confirmed: " + x.message + ". Try again or tell our staff."; refresh(); }
@@ -545,6 +566,11 @@ document.addEventListener("click", async e => {
   else if (act === "cart") openDrawer(true);
   else if (act === "cartClose") openDrawer(false);
   else if (act === "veg") { vegOnly = !vegOnly; render(); }
+  else if (act === "pay") {
+    const o = store.get("bt_last", null); if (!o) return;
+    $("#doneDlg").innerHTML = `<h2>Order #${esc(o.code)}</h2>${payBlock(o.total, o.code)}<p><button data-act="closeDlg">Close</button></p>`;
+    $("#doneDlg").showModal();
+  }
   else if (act === "dismiss") { store.set("bt_last", null); renderTrack(); }
   else if (act === "note") { openNotes.add(id); renderCart(); $("#note-" + CSS.escape(id)).focus(); }
   else if (act === "cat") { cat = b.dataset.cat; render(); }

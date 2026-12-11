@@ -8,6 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#2b1a12">
 <script src="config.js"></script>
+<script src="qr.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{--ink:#2b1a12;--cream:#fbf5ea;--card:#fffdf8;--line:#e7d9c3;--terra:#a94a28;--gold:#c9962f;--mute:#7a6556;--green:#1f7a45;--red:#a32d23}
@@ -94,6 +95,10 @@ dialog::backdrop{background:#1a0f0aaa}
 @media (max-width:600px){#counter .nav{position:static}.nav button{padding:.35rem .7rem;font-size:.85rem}.nav .brand{width:100%}}
 
 /* ---- polish ---- */
+.photo{display:block;width:calc(100% + 32px);margin:-16px -16px 6px;aspect-ratio:4/3;object-fit:cover;border-radius:15px 15px 0 0;background:#f0e3cd}
+.qrbox{width:min(240px,100%);margin:10px auto}
+.qrbox svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
+.pay{text-align:center;border-top:1px dashed var(--line);margin-top:14px;padding-top:12px}
 body{-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button,.btn{transition:transform .12s,box-shadow .2s,background-color .2s;min-height:42px}
 button:not(:disabled):hover,.btn:hover{box-shadow:0 4px 14px #2b1a1224}
@@ -187,6 +192,7 @@ dialog[open]{animation:pop .2s ease-out}
             <label>Cafe name</label><input name="cafe_name" required maxlength="50">
             <label>Tagline</label><input name="tagline" maxlength="140">
             <label>Instagram link</label><input name="instagram_url" type="url" required>
+            <label>UPI ID for payments (leave empty to turn off)</label><input name="upi_id" maxlength="80" placeholder="yourshop@okbank" autocapitalize="none" autocomplete="off">
             <label>GST %</label><input name="gst_percent" type="number" min="0" max="28" step="0.01" required>
             <p><button class="primary">Save settings</button></p>
           </form>
@@ -199,12 +205,17 @@ dialog[open]{animation:pop .2s ease-out}
   </div>
 </div>
 
+<dialog id="qrDlg"></dialog>
+
 <dialog id="itemDlg">
   <form id="itemForm">
     <h3 id="itemTitle"></h3>
     <label>Name</label><input name="name" required maxlength="80">
     <label>Category</label><select name="category"></select>
     <label>Price (₹)</label><input name="price" type="number" min="1" max="100000" step="0.01" required>
+    <label>Photo</label><input name="photo" type="file" accept="image/*">
+    <img id="photoPreview" alt="" style="width:140px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin-top:8px" hidden>
+    <p style="margin:4px 0"><button type="button" id="photoRemove" data-act="photoRemove" hidden>Remove photo</button></p>
     <label>Description</label><textarea name="description" maxlength="200" rows="2"></textarea>
     <label>Dietary tag</label><select name="dietary"><option value="veg">Veg</option><option value="egg">Contains Egg</option><option value="nonveg">Non-Veg</option></select>
     <label><input name="is_available" type="checkbox" style="width:auto"> Available to order</label>
@@ -250,8 +261,12 @@ function totals(lines, pct) {
   const gst = Math.round(sub * Math.round(pct * 100) / 10000);
   return { sub: sub / 100, gst: gst / 100, total: (sub + gst) / 100 };
 }
+const photo = u => /^(https:\/\/|data:image\/)/.test(u || "") ? u : "";
+const rupees = total => Math.round(Number(total));   // the amount asked for, same as the printed bill
 /* innerHTML that keeps the cursor in a field while live updates arrive */
 function paint(el, html) {
+  if (el._html === html) return;   // nothing changed: do not rebuild (stops photos flickering)
+  el._html = html;
   const a = document.activeElement, keep = a && el.contains(a) && a.id;
   const start = keep ? a.selectionStart : null, end = keep ? a.selectionEnd : null;
   el.innerHTML = html;
@@ -262,7 +277,7 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = fal
 
 /* ---------- seed data ---------- */
 const CATS = ["Hot Coffees & Chai", "Cold Brews & Shakes", "All-Day Bites", "Desserts & Bakes"];
-const SEED_SETTINGS = { cafe_name: "Beyond Temptation", tagline: "Slow coffee, hot chai and a little indulgence.", instagram_url: "https://instagram.com/beyondtemptation", gst_percent: 5 };
+const SEED_SETTINGS = { cafe_name: "Beyond Temptation", tagline: "Slow coffee, hot chai and a little indulgence.", instagram_url: "https://instagram.com/beyondtemptation", gst_percent: 5, upi_id: "" };
 const SEED_MENU = [
   [0,"Masala Chai",60,"Assam tea simmered with ginger and cardamom"],
   [0,"South Indian Filter Coffee",90,"Chicory blend, frothed in a steel tumbler"],
@@ -319,6 +334,7 @@ const LocalAPI = {
       d.orders.unshift(o); d.orders = d.orders.slice(0, 300); return o;
     });
   },
+  async deleteOrder(id) { writeDB(d => d.orders = d.orders.filter(o => o.id !== id)); },
   async setStatus(id, status) { writeDB(d => { const o = d.orders.find(x => x.id === id); if (o) o.status = status; }); },
   async saveItem(item) { writeDB(d => { const i = d.menu.findIndex(m => m.id === item.id); if (i >= 0) d.menu[i] = { ...d.menu[i], ...item }; else d.menu.push({ ...item, id: uuid(), sort_order: Math.max(0, ...d.menu.map(m => m.sort_order)) + 1 }); }); },
   async deleteItem(id) { writeDB(d => d.menu = d.menu.filter(m => m.id !== id)); },
@@ -333,7 +349,14 @@ const staffRows = rows => { if (!rows || !rows.length) throw new Error("Not save
 
 const CloudAPI = {
   async placeOrder(p) { const d = await q(sb.rpc("place_order", p)); return Array.isArray(d) ? d[0] : d; },
-  async setStatus(id, status) { staffRows(await q(sb.from("orders").update({ status }).eq("id", id).select())); },
+  async setStatus(id, status) {
+    staffRows(await q(sb.from("orders").update({ status }).eq("id", id).select()));
+    history = history.map(o => o.id === id ? { ...o, status } : o);
+  },
+  async deleteOrder(id) {
+    staffRows(await q(sb.from("orders").delete().eq("id", id).select()));
+    history = history.filter(o => o.id !== id);
+  },
   async saveItem(item) {
     const row = { ...item }; delete row.id;
     if (item.id) staffRows(await q(sb.from("menu_items").update(row).eq("id", item.id).select()));
@@ -341,9 +364,19 @@ const CloudAPI = {
   },
   async deleteItem(id) { staffRows(await q(sb.from("menu_items").delete().eq("id", id).select())); },
   async saveSettings(s) { staffRows(await q(sb.from("cafe_settings").update({ ...s, updated_at: new Date().toISOString() }).eq("id", 1).select())); },
-  async reset() { await q(sb.rpc("reset_demo")); }
+  async reset() { await q(sb.rpc("reset_demo")); history = []; }
 };
 const api = () => CLOUD ? CloudAPI : LocalAPI;
+
+/* Older finished orders are downloaded only when staff open those tabs, to save data. */
+let history = [];
+async function loadHistory() {
+  if (!CLOUD || !sb || !S.staff) return;
+  try {
+    history = await q(sb.from("orders").select("*").in("status", ["Completed", "Cancelled"]).order("created_at", { ascending: false }).limit(500));
+    await refresh();
+  } catch (e) { toast("Could not load older orders: " + e.message); }
+}
 
 let busy = false, again = false;
 async function refresh() {
@@ -357,15 +390,16 @@ async function refresh() {
       q(sb.from("cafe_settings").select("*").eq("id", 1))
     ]);
     S.menu = menu.map(m => ({ ...m, price: Number(m.price) }));
-    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent) };
+    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), upi_id: set[0].upi_id || "" };
+    S.hasUpi = "upi_id" in (set[0] || {});
     S.loaded = S.online = true;
     store.set("bt_cache", { menu: S.menu, settings: S.settings });
     if (S.staff) {
       const [open, recent] = await Promise.all([
         q(sb.from("orders").select("*").in("status", ["New", "Preparing", "Ready"]).order("created_at", { ascending: false })),
-        q(sb.from("orders").select("*").order("created_at", { ascending: false }).limit(500))
+        q(sb.from("orders").select("*").gte("created_at", new Date(new Date().setHours(0, 0, 0, 0)).toISOString()).order("created_at", { ascending: false }).limit(1000))
       ]);
-      if (S.staff) setOrders([...new Map([...recent, ...open].map(o => [o.id, o])).values()]);
+      if (S.staff) setOrders([...new Map([...history, ...recent, ...open].map(o => [o.id, o])).values()]);
     } else render();
   } catch (e) { S.online = false; render(); }
   finally { busy = false; if (again) { again = false; refresh(); } }
@@ -403,7 +437,7 @@ async function applySession(session, announce) {
   }
   if (staff === S.staff) return render();
   S.staff = staff;
-  if (!staff) { S.orders = []; known = null; $("#walkDlg").close(); $("#itemDlg").close(); $("#print").innerHTML = ""; document.body.classList.remove("ticket"); }
+  if (!staff) { S.orders = []; history = []; known = null; $("#walkDlg").close(); $("#itemDlg").close(); $("#print").innerHTML = ""; document.body.classList.remove("ticket"); }
   render(); subscribe(); await refresh();
 }
 
@@ -510,6 +544,8 @@ function renderCounter() {
         <button id="kot-${id}" data-act="kot" data-id="${id}">Print KOT</button>
         ${o.status === "Cancelled" ? "" : `<button id="bill-${id}" data-act="bill" data-id="${id}">Print Bill</button>`}
         ${n ? `<button class="danger" id="x-${id}" data-act="status" data-id="${id}" data-to="Cancelled">Cancel</button>` : ""}
+        ${o.status !== "Cancelled" && window.QR && UPI.valid(S.settings.upi_id) ? `<button id="qr-${id}" data-act="upi" data-id="${id}">UPI QR</button>` : ""}
+        <button class="danger" id="rm-${id}" data-act="delOrder" data-id="${id}">Delete</button>
       </div></article>`;
   };
   paint($("#orders"), deskTab === "active"
@@ -525,12 +561,13 @@ function renderManage() {
   paint($("#mlist"), categories().map(c => {
     const rows = S.menu.filter(m => m.category === c);
     return rows.length ? `<h3 style="margin:14px 0 0;font-size:1rem">${esc(c)}</h3>` + rows.map(m => `<div class="mrow">
+      ${photo(m.image_url) ? `<img src="${esc(photo(m.image_url))}" alt="" style="width:56px;height:42px;object-fit:cover;border-radius:8px">` : ""}
       <div class="grow"><b>${esc(m.name)}</b> · ${money(m.price)}<br>${diet(m.dietary)} ${m.is_available ? "" : "<b class='err'>Sold out</b>"}</div>
       <button id="av-${esc(m.id)}" data-act="avail" data-id="${esc(m.id)}">${m.is_available ? "Mark sold out" : "Back in stock"}</button>
       <button id="ed-${esc(m.id)}" data-act="editItem" data-id="${esc(m.id)}">Edit</button>
       <button id="del-${esc(m.id)}" class="danger" data-act="delItem" data-id="${esc(m.id)}">Delete</button></div>`).join("") : "";
   }).join("") || "<p>The menu is empty. Add your first item.</p>");
-  if (!settingsDirty) { const f = $("#settingsForm"); Object.keys(SEED_SETTINGS).forEach(k => f.elements[k].value = S.settings[k]); }
+  if (!settingsDirty) { const f = $("#settingsForm"); Object.keys(SEED_SETTINGS).forEach(k => f.elements[k].value = S.settings[k] ?? ""); }
 }
 
 function renderWalk() {
@@ -582,9 +619,10 @@ $("#walkForm").addEventListener("submit", async e => {
 });
 
 /* ---------- staff forms ---------- */
+const needsUpgrade = m => /upi_id|image_url|bucket not found|permission denied for table orders/i.test(m) ? "run upgrade.sql in Supabase first." : m;
 async function save(fn, ok) {
   try { await fn(); await refresh(); if (ok) toast(ok); return true; }
-  catch (e) { toast("Not saved: " + e.message); return false; }
+  catch (e) { toast("Not saved: " + needsUpgrade(e.message)); return false; }
 }
 $("#pinForm").addEventListener("submit", e => {
   e.preventDefault(); const f = e.target.elements.pin;
@@ -605,10 +643,42 @@ $("#loginForm").addEventListener("submit", async e => {
 $("#settingsForm").addEventListener("input", () => settingsDirty = true);
 $("#settingsForm").addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target.elements;
-  const s = { cafe_name: f.cafe_name.value.trim(), tagline: f.tagline.value.trim(), instagram_url: f.instagram_url.value.trim(), gst_percent: Math.round(Number(f.gst_percent.value) * 100) / 100 };
+  const s = { cafe_name: f.cafe_name.value.trim(), tagline: f.tagline.value.trim(), instagram_url: f.instagram_url.value.trim(), gst_percent: Math.round(Number(f.gst_percent.value) * 100) / 100, upi_id: f.upi_id.value.trim() };
+  if (s.upi_id && !UPI.valid(s.upi_id)) return toast("That UPI ID does not look right. It should be like name@bank.");
+  if (CLOUD && !s.upi_id && !S.hasUpi) delete s.upi_id;
   if (!s.cafe_name || !/^https?:\/\//i.test(s.instagram_url) || !(s.gst_percent >= 0 && s.gst_percent <= 28)) return toast("Check the name, https:// link and GST (0–28).");
   if (await save(() => api().saveSettings(s), "Settings saved")) { settingsDirty = false; render(); }
 });
+/* ---------- item photos: shrunk on this device (640x480) before upload, to save data ---------- */
+let photoState = { old: "", removed: false };
+function showPhoto(url) { const img = $("#photoPreview"); img.hidden = $("#photoRemove").hidden = !photo(url); if (photo(url)) img.src = url; else img.removeAttribute("src"); }
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const c = document.createElement("canvas"); c.width = 640; c.height = 480;
+    const k = Math.max(640 / img.naturalWidth, 480 / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 640, 480); g.drawImage(img, (640 - w) / 2, (480 - h) / 2, w, h);
+    return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("Could not read the photo")), "image/jpeg", .75));
+  } catch (e) { throw new Error("That file is not a photo this browser can open. Try a JPG or PNG."); }
+  finally { URL.revokeObjectURL(url); }
+}
+async function uploadPhoto(blob) {
+  if (!CLOUD) return await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+  const name = uuid() + ".jpg";
+  const { error } = await withTimeout(sb.storage.from("menu").upload(name, blob, { contentType: "image/jpeg", cacheControl: "31536000" }), 40000);
+  if (error) throw new Error(error.message);
+  return sb.storage.from("menu").getPublicUrl(name).data.publicUrl;
+}
+async function dropPhoto(url) {   // best effort: a leftover file does no harm
+  const name = String(url || "").split("/storage/v1/object/public/menu/")[1];
+  if (CLOUD && name) try { await sb.storage.from("menu").remove([name]); } catch (e) {}
+}
+$("#itemForm").elements.photo.addEventListener("change", e => {
+  const file = e.target.files[0]; if (!file) return;
+  photoState.removed = false; const r = new FileReader(); r.onload = () => showPhoto(r.result); r.readAsDataURL(file);
+});
+
 function openItem(id) {
   const f = $("#itemForm"), m = S.menu.find(x => x.id === id);
   f.reset(); f.dataset.id = m ? m.id : "";
@@ -616,6 +686,8 @@ function openItem(id) {
   f.elements.category.innerHTML = categories().map(c => `<option>${esc(c)}</option>`).join("");
   f.elements.is_available.checked = m ? m.is_available : true;
   if (m) ["name", "category", "price", "description", "dietary"].forEach(k => f.elements[k].value = m[k]);
+  photoState = { old: m?.image_url || "", removed: false };
+  showPhoto(photoState.old);
   $("#itemDlg").showModal();
 }
 $("#itemForm").addEventListener("submit", async e => {
@@ -624,7 +696,15 @@ $("#itemForm").addEventListener("submit", async e => {
   if (!item.name || !(item.price > 0)) return toast("Enter a name and a price above ₹0.");
   if (e.target.dataset.id) item.id = e.target.dataset.id;
   const btn = e.target.querySelector(".primary"); if (btn.disabled) return; btn.disabled = true;
-  if (await save(() => api().saveItem(item), "Menu updated")) $("#itemDlg").close();
+  const file = f.photo.files[0], before = photoState.old;
+  let uploaded = "";
+  const done = await save(async () => {
+    if (file) item.image_url = uploaded = await uploadPhoto(await shrink(file));
+    else if (photoState.removed) item.image_url = "";
+    await api().saveItem(item);
+  }, "Menu updated");
+  if (done) { $("#itemDlg").close(); if ("image_url" in item && before !== item.image_url) dropPhoto(before); }
+  else if (uploaded) dropPhoto(uploaded);
   btn.disabled = false;
 });
 
@@ -672,9 +752,15 @@ function escpos(o, kind) {
     pair("Subtotal", Number(o.subtotal).toFixed(2)); pair("CGST " + b.half + "%", b.cgst); pair("SGST " + b.half + "%", b.sgst);
     if (b.off) pair("Round off", b.off);
     t += "\x1bE\x01\x1d!\x01"; pair("TOTAL", "Rs." + b.rounded); t += "\x1bE\x00\x1d!\x00";
+    if (UPI.valid(S.settings.upi_id) && o.status !== "Completed") { put(rule); put("Scan to pay by UPI", { center: true }); t += qrCommand(UPI.link(S.settings.upi_id, S.settings.cafe_name, b.rounded, o.order_code)); }
     put(rule); put("Thank you for giving in to temptation.", { center: true }); put("Visit again!", { center: true });
   }
   return t + "\x1bd\x04\x1dV\x42\x00";   // feed, then cut (ignored by printers without a cutter)
+}
+function qrCommand(text) {   // the printer draws the QR code itself (ESC/POS "GS ( k")
+  const k = (...b) => "\x1d(k" + String.fromCharCode(...b), n = text.length + 3;
+  return "\x1ba\x01" + k(4, 0, 49, 65, 50, 0) + k(3, 0, 49, 67, width === "58" ? 5 : 6) + k(3, 0, 49, 69, 49) +
+    k(n & 255, n >> 8, 49, 80, 48) + text + k(3, 0, 49, 81, 48) + "\n\x1ba\x00";
 }
 function sendToRawBT(data) {
   const a = document.createElement("a");
@@ -708,6 +794,7 @@ function printTicket(o, kind) {
       ${line("Subtotal", Number(o.subtotal).toFixed(2))}${line(`CGST ${b.half}%`, b.cgst)}${line(`SGST ${b.half}%`, b.sgst)}
       ${b.off ? line("Round off", b.off) : ""}
       <tr class="big"><td colspan="2">TOTAL</td><td class="n">₹${b.rounded}</td></tr></table><hr>
+      ${window.QR && UPI.valid(s.upi_id) && o.status !== "Completed" ? `<div class="c">Scan to pay by UPI</div><div style="width:32mm;margin:2mm auto">${QR.svg(UPI.link(s.upi_id, s.cafe_name, b.rounded, o.order_code))}</div>` : ""}
       <div class="c">Thank you for giving in to temptation.<br>Visit again!</div>`;
   }
   const p = $("#print"); p.className = "w" + width; p.innerHTML = h;
@@ -730,14 +817,28 @@ document.addEventListener("click", async e => {
   else if (act === "pinToggle") { pinOn = !pinOn; store.set("bt_pin", pinOn); setUnlocked(true); render(); }
   else if (act === "lock") { setUnlocked(false); render(); }
   else if (act === "signout") { try { await sb.auth.signOut(); } catch (x) {} setUnlocked(false); applySession(null); }
-  else if (act === "tab") { deskTab = b.dataset.tab; settingsDirty = false; render(); }
+  else if (act === "tab") { deskTab = b.dataset.tab; settingsDirty = false; render(); if (deskTab === "done" || deskTab === "cancelled") loadHistory(); }
   else if (act === "status") {
     const to = b.dataset.to, o = S.orders.find(x => x.id === id);
     if (!o || (to === "Cancelled" && !confirm("Cancel order #" + o.order_code + "?"))) return;
     b.disabled = true;
     if (!(await save(() => api().setStatus(id, to)))) b.disabled = false;
   }
+  else if (act === "delOrder") {
+    const o = S.orders.find(x => x.id === id);
+    if (!o || !confirm("Delete order #" + o.order_code + " permanently? It is removed from sales totals too.")) return;
+    b.disabled = true;
+    if (await save(() => api().deleteOrder(id), "Order deleted")) { S.orders = S.orders.filter(x => x.id !== id); render(); } else b.disabled = false;
+  }
+  else if (act === "upi") {
+    const o = S.orders.find(x => x.id === id); if (!o) return;
+    $("#qrDlg").innerHTML = `<div style="text-align:center"><h2>₹${rupees(o.total)}</h2><p>Order #${esc(o.order_code)}</p>
+      <div class="qrbox">${QR.svg(UPI.link(S.settings.upi_id, S.settings.cafe_name, rupees(o.total), o.order_code))}</div>
+      <p>Check your UPI app or soundbox before treating it as paid.</p><button data-act="closeDlg">Close</button></div>`;
+    $("#qrDlg").showModal();
+  }
   else if (act === "kot" || act === "bill") { const o = S.orders.find(x => x.id === id); if (o) printTicket(o, act); }
+  else if (act === "photoRemove") { photoState.removed = true; $("#itemForm").elements.photo.value = ""; showPhoto(""); }
   else if (act === "walkin") { walk = {}; $("#walkForm").reset(); $("#walkErr").textContent = ""; $("#walkWhoLabel").textContent = "Table number"; renderWalk(); $("#walkDlg").showModal(); }
   else if (act === "walkQty") {
     const w = walk[id] || { qty: 0, note: "" };
@@ -747,7 +848,7 @@ document.addEventListener("click", async e => {
   }
   else if (act === "editItem") openItem(id);
   else if (act === "avail") { const m = S.menu.find(x => x.id === id); if (m) { b.disabled = true; if (!(await save(() => api().saveItem({ id, is_available: !m.is_available }), m.name + (m.is_available ? " marked sold out" : " is back")))) b.disabled = false; } }
-  else if (act === "delItem") { const m = S.menu.find(x => x.id === id); if (m && confirm("Delete " + m.name + " from the menu?")) await save(() => api().deleteItem(id), "Item deleted"); }
+  else if (act === "delItem") { const m = S.menu.find(x => x.id === id); if (m && confirm("Delete " + m.name + " from the menu?")) if (await save(() => api().deleteItem(id), "Item deleted")) dropPhoto(m.image_url); }
   else if (act === "reset") {
     const sure = CLOUD ? prompt("This permanently deletes ALL orders and your menu changes. Type RESET to continue.") === "RESET" : confirm("Delete all orders and restore the sample menu?");
     if (sure) { settingsDirty = false; known = null; await save(() => api().reset(), "Data reset"); }
