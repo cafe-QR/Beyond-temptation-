@@ -188,6 +188,7 @@ end $$;
 
 alter table public.menu_items    add column if not exists image_url text not null default '';
 alter table public.cafe_settings add column if not exists upi_id    text not null default '';
+alter table public.cafe_settings add column if not exists categories jsonb not null default '[]';
 
 drop policy if exists orders_delete on public.orders;
 create policy orders_delete on public.orders for delete to authenticated using (public.is_staff());

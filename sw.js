@@ -1,61 +1,40 @@
-const CACHE_NAME = "beyond-temptation-shell-v2";
-const SHELL_FILES = [
-  "./index.html",
-  "./counter.html",
-  "./config.js",
-  "./qr.js",
-  "./manifest.webmanifest",
-  "./cafe.svg",
-  "./cafe-192.png",
-  "./cafe-512.png"
-];
+/* Offline support. Pages are fetched from the internet first, so updates arrive normally;
+   the saved copy is used only when the network is down or very slow.
+   Database requests (supabase.co) are never touched. */
+const CACHE = "bt-v2";
+const FILES = ["./", "index.html", "counter.html", "config.js", "qr.js", "pwa.js", "manifest.webmanifest", "counter.webmanifest",
+  "icon-192.png", "icon-512.png", "icon-180.png", "counter-192.png", "counter-512.png", "counter-180.png"];
+const LIBRARY = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js";
 
-self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME)
-    .then(cache => cache.addAll(SHELL_FILES))
-    .then(() => self.skipWaiting()));
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(async c => {
+    await c.addAll(FILES);
+    try { await c.add(new Request(LIBRARY, { mode: "cors" })); } catch (x) {}
+  }).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => (k.startsWith("bt-") || k.startsWith("beyond-temptation-shell-")) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-self.addEventListener("activate", event => {
-  event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys
-      .filter(key => key.startsWith("beyond-temptation-shell-") && key !== CACHE_NAME)
-      .map(key => caches.delete(key))))
-    .then(() => self.clients.claim()));
-});
-
-self.addEventListener("fetch", event => {
-  const request = event.request;
-  if (request.method !== "GET") return;
-  const url = new URL(request.url);
-  const isStatic = ["script", "style", "font", "image"].includes(request.destination);
-
-  if (request.mode === "navigate") {
-    event.respondWith(fetch(request).then(response => {
-      if (response.ok && url.origin === self.location.origin) {
-        return caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone())).then(() => response);
-      }
-      return response;
-    }).catch(async () => {
-      const cached = await caches.match(request, { ignoreSearch: true });
-      if (cached) return cached;
-      return url.pathname.endsWith("/counter.html")
-        ? caches.match("./counter.html")
-        : caches.match("./index.html");
-    }));
-    return;
-  }
-
-  if (url.origin !== self.location.origin && !isStatic) return;
-  const update = fetch(request).then(response => {
-    if (response.ok || response.type === "opaque") {
-      return caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone())).then(() => response);
-    }
-    return response;
-  });
-  event.waitUntil(update.then(() => undefined).catch(error => console.warn("Offline asset update failed:", request.url, error)));
-  event.respondWith(caches.match(request).then(cached => {
-    if (cached) return cached;
-    return update;
-  }));
+async function networkFirst(req) {
+  const cache = await caches.open(CACHE);
+  const saved = () => cache.match(req, { ignoreSearch: true });   // so index.html?table=5 also works offline
+  const network = fetch(req).then(res => { if (res.ok) { const u = new URL(req.url); u.search = ""; cache.put(u.href, res.clone()); } return res; });
+  const slow = new Promise(done => setTimeout(async () => done(await saved()), 4000));
+  try { return (await Promise.race([network, slow])) || (await network); }
+  catch (x) { const s = await saved(); if (s) return s; throw x; }
+}
+async function cacheFirst(req) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok || res.type === "opaque") cache.put(req, res.clone());
+  return res;
+}
+self.addEventListener("fetch", e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== "GET") return;
+  if (url.origin === self.location.origin) e.respondWith(networkFirst(req));
+  else if (["cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) e.respondWith(cacheFirst(req));
 });

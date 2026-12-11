@@ -2,22 +2,23 @@
 <html lang="en-IN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>BT Counter</title>
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#2b1a12">
+<meta name="theme-color" content="#fbf5ea">
+<link rel="manifest" href="counter.webmanifest">
+<link rel="icon" href="counter-192.png">
+<link rel="apple-touch-icon" href="counter-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="cafe.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="cafe-192.png">
+<meta name="apple-mobile-web-app-title" content="BT Counter">
+<script src="pwa.js"></script>
 <script src="config.js"></script>
 <script src="qr.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{--ink:#2b1a12;--cream:#fbf5ea;--card:#fffdf8;--line:#e7d9c3;--terra:#a94a28;--gold:#c9962f;--mute:#7a6556;--green:#1f7a45;--red:#a32d23}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
 body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
 [hidden]{display:none!important}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.15;margin:0 0 .5rem}
@@ -68,7 +69,7 @@ footer a{color:var(--cream)}
 .drawer .body{overflow:auto;padding:12px 16px 32px;flex:1}
 .cline{border-bottom:1px dashed var(--line);padding:10px 0}
 .qty{display:inline-flex;align-items:center;gap:8px}
-.qty button{width:34px;height:34px;padding:0}
+.qty button{width:44px;height:44px;padding:0;font-size:1.3rem}
 .qty b{min-width:1.6em;text-align:center}
 .totals div{display:flex;justify-content:space-between}
 .totals .grand{font-weight:700;font-size:1.2rem;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
@@ -101,7 +102,33 @@ dialog::backdrop{background:#1a0f0aaa}
 .qrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
 .qrcard{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;background:#fff}
 .qrcard b{display:block;font-size:1.05rem}
-@media (max-width:600px){#counter .nav{position:static}.nav button{padding:.35rem .7rem;font-size:.85rem}.nav .brand{width:100%}}
+
+/* ---- counter bar and settings ---- */
+button{touch-action:manipulation;user-select:none}
+.bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.9fr);gap:8px;padding-bottom:10px}
+.nav .bar button{min-height:56px;border-radius:14px;padding:.35rem .25rem;line-height:1.15;position:relative}
+.nav .bar button[aria-pressed=true]{background:var(--cream);color:var(--ink);border-color:var(--cream)}
+.nav .bar button.walk{background:var(--terra);border-color:var(--terra);color:#fff;font-weight:700}
+.dot{position:absolute;top:-6px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:#e5483c;color:#fff;font-size:.75rem;line-height:22px;padding:0 5px}
+.subtabs{margin-top:12px}
+.subtabs button{flex:1 1 0;min-height:48px;font-size:1rem}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.choice{display:inline-flex;gap:4px;background:#f0e3cd;border-radius:999px;padding:4px}
+.choice button{border:0;background:transparent;min-width:84px}
+.choice button[aria-pressed=true]{background:var(--ink);color:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+.chips button{white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff}
+.mrow.fresh{background:#fff0c7;border-radius:10px;padding-inline:8px}
+.wide{width:100%;min-height:56px;font-size:1.05rem}
+#walkDlg .mrow{min-height:56px}
+@media (max-width:760px){
+  .nav .wrap{padding-inline:8px}
+  .bar{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .nav .bar button{font-size:.76rem}
+  .nav .bar button.walk{grid-column:1/-1;min-height:48px;font-size:.95rem}
+  #walkDlg{width:100%;max-width:100%;max-height:100dvh;height:100dvh;margin:0;border-radius:0}
+}
 
 /* ---- polish ---- */
 .photo{display:block;width:calc(100% + 32px);margin:-16px -16px 6px;aspect-ratio:4/3;object-fit:cover;border-radius:15px 15px 0 0;background:#f0e3cd}
@@ -109,17 +136,18 @@ dialog::backdrop{background:#1a0f0aaa}
 .qrbox svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
 .pay{text-align:center;border-top:1px dashed var(--line);margin-top:14px;padding-top:12px}
 body{-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-button,.btn{transition:transform .12s,box-shadow .2s,background-color .2s;min-height:42px}
-button:not(:disabled):hover,.btn:hover{box-shadow:0 4px 14px #2b1a1224}
+button,.btn{transition:transform .12s;min-height:44px;min-width:44px}
+input,select{min-height:44px}
+@media (hover:hover){button:not(:disabled):hover,.btn:hover{box-shadow:0 4px 14px #2b1a1224}}
 button:not(:disabled):active,.btn:active{transform:scale(.96)}
 input,select,textarea{font-size:16px;transition:border-color .2s,box-shadow .2s}
 input:focus,textarea:focus,select:focus{border-color:var(--terra);box-shadow:0 0 0 3px #a94a2826;outline:0}
 .card{box-shadow:0 1px 2px #2b1a120d,0 8px 24px #2b1a120a}
 #toast{animation:rise .2s ease-out}
 dialog[open]{animation:pop .2s ease-out}
-@keyframes rise{from{opacity:0;margin-bottom:-10px}}
+@keyframes rise{from{opacity:0;translate:0 10px}}
 @keyframes pop{from{opacity:0;transform:translateY(14px)}}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:8px;gap:10px;margin-top:16px}
 .stats .card{padding:10px 14px}
 .stats b{display:block;font:700 1.5rem Fraunces,Georgia,serif}
 .stats small{color:var(--mute);font-weight:600}
@@ -132,32 +160,116 @@ dialog[open]{animation:pop .2s ease-out}
 .actions button:first-child{flex:1 1 100%;padding:.75rem}
 .actions .primary,.actions .dark{font-size:1rem}
 @media (max-width:860px){.board{grid-template-columns:1fr}}
-#desk{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-.counter-nav{position:fixed;inset:auto 0 0;z-index:15;background:rgba(255,253,248,.97);border-top:1px solid var(--line);box-shadow:0 -6px 24px #2b1a1218;padding:8px 16px calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(12px)}
-.counter-nav-inner{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:12px}
-.counter-nav .counter-modes{flex:1;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:0}
-.counter-nav .counter-modes button{min-height:46px;flex:0 0 auto}
-.counter-nav .counter-walkin{min-height:48px;white-space:nowrap}
-.counter-subtabs{margin:0 0 12px}
-.counter-subtabs button,.mrow button{min-height:40px}
-.counter-modes button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.sales-link{margin-top:8px;padding:.25rem .4rem;min-height:34px}
-.settings-stack{display:grid;gap:16px;margin-bottom:32px}
-.settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:10px 0}
-.settings-row:last-child{border-bottom:0}
-.settings-row button{min-width:135px}
-.customer-link{overflow-wrap:anywhere}
-#print .instagram-qr{display:block;width:26mm;height:26mm;margin:5px auto 2px}
-@media (max-width:700px){
-  #desk{padding-bottom:calc(176px + env(safe-area-inset-bottom))}
-  .counter-nav-inner{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-  .counter-nav .counter-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:4px;overflow:visible;scrollbar-width:none}
-  .counter-nav .counter-modes button{min-width:0;min-height:48px;padding:.4rem .2rem;font-size:.78rem;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
-  .counter-nav .counter-walkin{width:100%;min-height:48px}
-  #toast{bottom:calc(184px + env(safe-area-inset-bottom))}
-  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .stats .card{padding:10px}
-  .stats b{font-size:1.3rem}
+/* ---------- orders screen ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center}
+button.link{min-height:44px}
+svg.i{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.2em}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand svg.i{width:28px;height:28px}
+.brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bell{position:relative;padding:0;width:44px;height:44px;font-size:1.15rem}
+.bell.has:after{content:"";position:absolute;top:8px;right:9px;width:10px;height:10px;border-radius:50%;background:#ef7a2b}
+.bar{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.9fr)}
+.bar button{display:flex;align-items:center;justify-content:center;gap:6px}
+.short,.plus{display:none}
+.search{position:relative;margin-top:12px}
+.search svg{position:absolute;left:14px;top:50%;translate:0 -50%;color:var(--mute);pointer-events:none}
+.search input{padding-left:42px;min-height:48px;border-radius:12px}
+.summary{display:flex;flex-wrap:wrap;gap:2px 8px;margin:10px 0 0;font-weight:600}
+.summary b{font-variant-numeric:tabular-nums}
+.summary .a{color:var(--terra)}.summary .b{color:#35588f}.summary .c{color:var(--green)}
+.summary i{font-style:normal;color:var(--mute)}
+.subtabs{overscroll-behavior-x:contain;scrollbar-width:none}
+.subtabs button{border-radius:12px;text-transform:uppercase;letter-spacing:.02em;font-size:.95rem}
+.subtabs button[aria-pressed=true]{background:var(--terra);border-color:var(--terra)}
+#orders .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:start}
+.card.order{border-top-width:1px;border-top-color:var(--line);border-left:5px solid var(--terra);padding:12px 14px;content-visibility:auto;contain-intrinsic-size:auto 220px;min-width:0}
+.card.order.New{border-left-color:var(--terra)}.card.order.Preparing{border-left-color:#35588f}.card.order.Ready{border-left-color:var(--green)}.card.order.Completed,.card.order.Cancelled{border-left-color:#aaa}
+.otop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:.875rem;font-weight:700;background:#fde6d2;color:#8f3a12}
+.chip.Preparing{background:#dfe8f7;color:#27457a}.chip.Ready{background:#d6f2df;color:#135c31}.chip.Completed,.chip.Cancelled{background:#eee;color:var(--ink)}
+.omid{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mute);margin-top:2px}
+.omid span{display:inline-flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
+.amt{color:var(--terra);font-size:1.15rem;white-space:nowrap}
+.order ul{margin:8px 0}
+.order li{border:0;padding:0;overflow-wrap:anywhere}
+.ofoot{display:flex;align-items:center;gap:8px;margin-top:8px}
+.ago{display:inline-flex;align-items:center;gap:6px;color:var(--mute);margin-right:auto;font-size:.9rem}
+.go{padding-inline:16px;border-radius:12px;background:var(--terra);border-color:var(--terra);color:#fff}
+.dots{padding:0;width:44px;height:44px;border-radius:12px;font-size:1.2rem;line-height:1}
+.extra{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.extra button{flex:1 1 auto;border-radius:12px}
+.payrow{margin:8px 0 0;gap:8px}
+.mrow{content-visibility:auto;contain-intrinsic-size:auto 64px}
+.chips button,.tabs button{flex-shrink:0}
+#toast{pointer-events:none}
+html:has(dialog[open]){overflow:hidden}
+dialog{overscroll-behavior:contain}
+#walkItems{overscroll-behavior:contain}
+@media (min-width:761px) and (min-height:501px){.dots{display:none}.extra[hidden]{display:flex!important}}
+
+/* ---------- phones (portrait and landscape) ---------- */
+@media (max-width:760px), (max-width:950px) and (max-height:500px){
+  body{font-size:16px}
+  .wrap{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  .nav{background:var(--cream);color:var(--ink);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+  .nav .wrap:first-child{flex-wrap:nowrap;min-height:56px;padding-block:6px}
+  .nav button{color:var(--ink);border-color:var(--line)}
+  .brand{font-style:italic;font-size:1.3rem;margin-right:0;color:var(--ink)}
+  .brand svg.i{color:var(--terra)}
+  #badge{margin-right:auto;flex:none}
+  #badge.cloud{width:10px;height:10px;padding:0;font-size:0;background:#2f9e5b}
+  .nav .bar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0;max-width:none;background:var(--card);border-top:1px solid var(--line);padding:4px env(safe-area-inset-right) calc(4px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+  .nav .bar button{flex-direction:column;gap:2px;min-height:54px;border:0;border-radius:12px;background:transparent;color:var(--mute);font-size:.875rem;padding:4px 2px}
+  .nav .bar button svg.i{width:22px;height:22px}
+  .nav .bar button[aria-pressed=true]{background:transparent;color:var(--terra);font-weight:700}
+  .long{display:none}.short{display:inline}
+  .nav .bar button.walk{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(100% + 10px);width:auto;min-height:0;padding:0;background:transparent;color:var(--ink);gap:3px}
+  .walk .plus{display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:#e8641f;color:#fff;font-size:2rem;line-height:1;box-shadow:0 6px 18px #0004}
+  .walk .short{background:var(--card);border-radius:999px;padding:0 8px;box-shadow:0 1px 4px #0003;font-size:.875rem;font-weight:700}
+  .bar:not([data-mode=orders]) .walk{display:none!important}
+  .dot{top:2px;right:calc(50% - 26px)}
+  #desk{padding-bottom:calc(172px + env(safe-area-inset-bottom))}
+  #ordersView,#orders,#salesView,#editView,#settingView{margin-bottom:0!important}
+  .subtabs{margin-top:8px}
+  .subtabs{gap:6px}
+  .subtabs button{flex:1 0 auto;font-size:.875rem;padding-inline:.6rem;letter-spacing:0}
+  .summary{font-size:.92rem;gap:2px 6px}
+  .payrow .badge{flex:1 0 100%;background:transparent;padding:0}
+  .payrow .link{flex:0 0 auto}
+  .payrow>span:not(.badge){display:none}
+  .payrow button:not(.link){flex:1 0 auto;border-radius:12px;font-size:.875rem}
+  .payrow .badge.cloud{flex:1 0 0}
+  #walkDlg .mrow{flex-wrap:wrap}
+  #walkDlg .mrow .grow{min-width:0}
+  #walkItems .mrow input{flex:1 0 100%}
+  .setrow .choice button{min-width:76px}
+  .mrow .grow{min-width:100%}
+  .mrow img+.grow{min-width:calc(100% - 72px)}
+  #catList .mrow .grow{min-width:0}
+  small,.badge,.err,.notice,label,.diet{font-size:.875rem}
+  label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px}
+  label input[type=checkbox]{width:24px!important;height:24px;min-height:0}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  dialog{width:100%;max-width:100%;max-height:92dvh;margin:auto 0 0;border-radius:20px 20px 0 0;padding:16px max(16px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  #walkDlg{max-height:100dvh;height:100dvh;margin:0;border-radius:0;padding-top:calc(12px + env(safe-area-inset-top))}
+  #walkDlg .foot,#itemDlg .foot{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));background:var(--cream);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin:8px 0 calc(-1 * env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  #walkDlg .foot button.primary{flex:1}
+  #toast{bottom:calc(76px + env(safe-area-inset-bottom));width:max-content}
+  /* give the keyboard the whole screen */
+  body:has(input:not([type=checkbox]):not([type=file]):focus,textarea:focus) .nav .bar{display:none}
+}
+@media (max-width:950px) and (max-height:500px){
+  .nav{position:static}
+  .nav .wrap:first-child{min-height:48px;padding-block:2px}
+  .summary{display:none}
+  .search{margin-top:6px}
+  .nav .bar{z-index:11}
+  .nav .bar button{flex-direction:row;gap:6px;min-height:44px}
+  .nav .bar button.walk{flex-direction:column;gap:0}
+  .walk .plus{width:52px;height:52px}.walk .short{display:none}
+  #desk{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
+  #walkItems{max-height:none!important}
 }
 @page{margin:0}
 @media print{
@@ -179,6 +291,8 @@ dialog[open]{animation:pop .2s ease-out}
   #print .qrgrid{grid-template-columns:repeat(3,1fr);gap:8mm}
   #print .qrcard{border:1px solid #000;padding:4mm;break-inside:avoid}
   #print .qrcard .qrbox{width:100%;margin:3mm 0}
+  #print .instagram-qr{display:block;width:26mm;height:26mm;margin:5px auto 2px}
+  #print .instagram-qr svg{width:100%;height:100%}
 }
 </style>
 </head>
@@ -186,15 +300,20 @@ dialog[open]{animation:pop .2s ease-out}
 
 <!-- ============ COUNTER (#/counter) ============ -->
 <div id="counter">
-  <nav class="nav"><div class="wrap">
-    <span class="brand">Staff Counter</span>
-    <span id="badge" class="badge"></span>
-  </div></nav>
+  <nav class="nav">
+    <div class="wrap">
+      <span class="brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3M3 22h16"/></svg><span id="brandName">Staff Counter</span></span>
+      <span id="badge" class="badge" role="status"></span>
+      <button class="bell" data-act="bell" id="bellBtn" data-staff aria-label="Show new orders"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg></button>
+      <button data-act="lock" id="lockBtn" data-staff>Lock</button>
+    </div>
+    <div class="wrap bar" id="bar" data-staff></div>
+  </nav>
 
   <div class="wrap">
     <div id="pinGate" class="gate card" hidden>
       <h2>Counter locked</h2>
-      <p>Demo PIN: <b id="pinHint"></b></p>
+      <p>Default PIN: <b id="pinHint"></b></p>
       <form id="pinForm"><input name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4-digit PIN">
         <p class="err" id="pinErr" role="alert"></p><button class="primary">Unlock</button></form>
     </div>
@@ -208,36 +327,51 @@ dialog[open]{animation:pop .2s ease-out}
         <p class="err" id="loginErr" role="alert"></p><button class="primary">Sign in</button></form>
     </div>
 
+    <p id="gateLinks" style="text-align:center"><a href="index.html">Customer page</a></p>
+
     <main id="desk" hidden>
-      <div class="tabs counter-subtabs" id="subTabs" aria-label="Section views"></div>
+      <div class="search" id="searchBox"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="orderSearch" type="search" placeholder="Search orders, tables…" aria-label="Search orders, tables or items" enterkeyhint="search" autocomplete="off"></div>
+      <p class="summary" id="summary"></p>
+      <div class="tabs subtabs" id="subTabs"></div>
+
       <div id="salesView" hidden><div class="stats" id="stats"></div></div>
-      <div id="ordersView"><div id="orders" style="margin-bottom:40px"></div></div>
-      <div id="manageView" class="cols" style="margin-bottom:40px" hidden>
+      <div id="ordersView"><div id="orders" style="margin:8px 0 40px"></div></div>
+
+      <div id="editView" class="cols" style="margin:14px 0 40px" hidden>
         <div class="card">
-          <div class="row"><div><h3>Menu</h3><p>Manage items, prices, categories, photos, dietary tags and availability.</p></div><button class="dark" data-act="editItem">+ Add item</button></div>
+          <div class="row"><h3>Menu</h3><button class="dark" data-act="editItem">+ Add item</button></div>
+          <input id="mSearch" type="search" placeholder="Find an item to edit…" aria-label="Find an item to edit">
           <div id="mlist"></div>
         </div>
+        <div class="card">
+          <h3>Categories</h3>
+          <div id="catList"></div>
+          <form id="catForm" class="row" style="flex-wrap:nowrap;margin-top:10px">
+            <input name="name" maxlength="40" placeholder="New category name" aria-label="New category name">
+            <button class="primary">Add</button>
+          </form>
+        </div>
       </div>
-      <div id="settingsView" class="settings-stack" hidden>
+
+      <div id="settingView" class="cols" style="margin:14px 0 24px" hidden>
         <div class="card">
-          <h3>Counter settings</h3>
-          <div class="settings-row"><span>Chime</span><button data-act="sound" id="soundBtn"></button></div>
-          <div class="settings-row"><span>Paper size</span><button data-act="width" id="widthBtn"></button></div>
-          <div class="settings-row"><span>Print via</span><button data-act="method" id="methodBtn"></button></div>
-          <div class="settings-row"><span>PIN lock</span><button data-act="pinToggle" id="pinBtn" data-staff></button></div>
-          <div class="settings-row"><span>Counter access</span><span><button data-act="lock" id="lockBtn" data-staff>Lock</button> <button data-act="signout" id="outBtn" data-staff>Sign out</button></span></div>
+          <h3>This device</h3>
+          <div class="setrow"><b>Chime</b><span class="choice"><button data-act="set" data-k="sound" data-v="on">On</button><button data-act="set" data-k="sound" data-v="off">Off</button></span></div>
+          <div class="setrow"><b>Paper Size</b><span class="choice"><button data-act="set" data-k="width" data-v="58">58mm</button><button data-act="set" data-k="width" data-v="80">80mm</button></span></div>
+          <div class="setrow"><b>Print Via</b><span class="choice"><button data-act="set" data-k="method" data-v="browser">Browser</button><button data-act="set" data-k="method" data-v="rawbt">RawBT</button></span></div>
+          <div class="setrow"><b>PIN Lock</b><span class="choice"><button data-act="set" data-k="pin" data-v="on">On</button><button data-act="set" data-k="pin" data-v="off">Off</button></span></div>
+          <p class="row"><button data-install hidden>Install app</button><button data-act="signout" id="outBtn">Sign out</button></p>
         </div>
+
         <div class="card">
-          <h3>Customer page</h3>
-          <p>Share this link with customers or preview the ordering page.</p>
-          <p class="customer-link"><a id="customerLink" target="_blank" rel="noopener"></a></p>
-          <div class="row" style="justify-content:flex-start">
-            <button data-act="home">Preview customer page</button>
-            <button data-act="copyCustomerLink">Copy customer link</button>
-          </div>
+          <h3>Customer Page</h3>
+          <input id="custLink" readonly aria-label="Customer page link">
+          <p class="row" style="justify-content:flex-start"><button data-act="copyLink">Copy link</button><a class="btn" href="index.html" target="_blank" rel="noopener">Open</a><button data-act="preview" id="previewBtn">Show preview</button></p>
+          <iframe id="preview" title="Customer page preview" style="width:100%;height:520px;border:1px solid var(--line);border-radius:14px" hidden></iframe>
         </div>
+
         <div class="card">
-          <h3>Cafe settings</h3>
+          <h3>Cafe Setting</h3>
           <form id="settingsForm">
             <label>Cafe name</label><input name="cafe_name" required maxlength="50">
             <label>Tagline</label><input name="tagline" maxlength="140">
@@ -250,36 +384,33 @@ dialog[open]{animation:pop .2s ease-out}
           <p>Reset removes <b>all real and test orders</b> and restores the sample menu and 5% GST.</p>
           <button class="danger" data-act="reset">Reset all data</button>
         </div>
-        <div class="card" style="margin-top:8px">
-          <h3>Table QR codes</h3>
-          <p>Each QR opens your menu with that table already filled in. Print them and put one on every table.</p>
-          <form id="qrForm" novalidate>
-            <label>Tables (e.g. 1-12, or 1-8, T9, Garden-1)</label><input name="tables" value="1-10" maxlength="200" autocomplete="off">
-            <label>Customer page address</label><input name="base" type="url" autocomplete="off">
-            <p class="err" id="qrErr" role="alert"></p>
-            <div class="actions"><button class="primary">Generate</button><button type="button" id="qrPrint" data-act="printQr" hidden>Print all</button></div>
-          </form>
-          <div id="qrOut" class="qrgrid"></div>
-        </div>
+
+        <div style="grid-column:1/-1"><button class="dark wide" data-act="tableQr">Table QR Code</button></div>
       </div>
-      <nav class="counter-nav" aria-label="Counter navigation">
-        <div class="counter-nav-inner">
-          <div class="tabs counter-modes" id="deskTabs" aria-label="Counter sections"></div>
-          <button class="primary counter-walkin" data-act="walkin">+ NEW WALK IN ORDER</button>
-        </div>
-      </nav>
     </main>
   </div>
 </div>
 
+<dialog id="tableDlg">
+  <div class="row"><h3>Table QR codes</h3><button data-act="closeDlg">Close</button></div>
+  <p>Each QR opens your menu with that table already filled in. Print them and put one on every table.</p>
+  <form id="qrForm" novalidate>
+    <label>Tables (e.g. 1-12, or 1-8, T9, Garden-1)</label><input name="tables" value="1-10" maxlength="200" autocomplete="off">
+    <label>Customer page address</label><input name="base" type="url" autocomplete="off">
+    <p class="err" id="qrErr" role="alert"></p>
+    <div class="actions"><button class="primary">Generate</button><button type="button" id="qrPrint" data-act="printQr" hidden>Print all</button></div>
+  </form>
+  <div id="qrOut" class="qrgrid"></div>
+</dialog>
+
 <dialog id="qrDlg"></dialog>
 
 <dialog id="itemDlg">
-  <form id="itemForm">
+  <form id="itemForm" novalidate>
     <h3 id="itemTitle"></h3>
     <label>Name</label><input name="name" required maxlength="80">
-    <label>Category</label><input name="category" list="categoryOptions" required maxlength="80" autocomplete="off">
-    <datalist id="categoryOptions"></datalist>
+    <label>Category</label><select name="category"></select>
+    <input name="newcat" maxlength="40" placeholder="Name of the new category" aria-label="Name of the new category" style="margin-top:8px" hidden>
     <label>Price (₹)</label><input name="price" type="number" min="1" max="100000" step="0.01" required>
     <label>Photo</label><input name="photo" type="file" accept="image/*">
     <img id="photoPreview" alt="" style="width:140px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin-top:8px" hidden>
@@ -287,7 +418,8 @@ dialog[open]{animation:pop .2s ease-out}
     <label>Description</label><textarea name="description" maxlength="200" rows="2"></textarea>
     <label>Dietary tag</label><select name="dietary"><option value="veg">Veg</option><option value="egg">Contains Egg</option><option value="nonveg">Non-Veg</option></select>
     <label><input name="is_available" type="checkbox" style="width:auto"> Available to order</label>
-    <p class="row"><button type="button" data-act="closeDlg">Cancel</button><button class="primary">Save item</button></p>
+    <p class="err" id="itemErr" role="alert"></p>
+    <p class="row foot"><button type="button" data-act="closeDlg">Cancel</button><button class="primary">Save item</button></p>
   </form>
 </dialog>
 
@@ -297,17 +429,18 @@ dialog[open]{animation:pop .2s ease-out}
     <label>Order type</label><select name="type"><option value="dine-in">Dine-In</option><option value="takeaway">Takeaway</option></select>
     <label id="walkWhoLabel">Table number</label><input name="who" maxlength="40" autocomplete="off">
     <input id="walkSearch" type="search" placeholder="Find an item…" aria-label="Find an item" style="margin-top:12px">
+    <div class="chips" id="walkCats"></div>
     <div id="walkItems" style="max-height:38vh;overflow:auto"></div>
     <label>Order note</label><input name="note" maxlength="200">
     <p class="err" id="walkErr" role="alert"></p>
-    <div class="row"><button type="button" data-act="closeDlg">Cancel</button><button class="primary" id="walkBtn">Send to kitchen</button></div>
+    <div class="row foot"><button type="button" data-act="closeDlg">Cancel</button><button class="primary" id="walkBtn">Send to kitchen</button></div>
   </form>
 </dialog>
 
 <div id="toast" role="status" hidden></div>
 <div id="print"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" crossorigin="anonymous"></script>
 <script>
 "use strict";
 if (typeof SUPABASE_URL === "undefined") { document.body.innerHTML = "<p style='padding:24px'>config.js is missing or has a typo. Upload it next to this page and check the quotes and commas.</p>"; throw new Error("config.js not loaded"); }
@@ -345,7 +478,8 @@ function paint(el, html) {
   if (keep) { const n = document.getElementById(keep); if (n) { n.focus(); try { if (start !== null) n.setSelectionRange(start, end); } catch (e) {} } }
 }
 let toastTimer;
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 4000); }
+const toastEl = $("#toast");
+function toast(msg) { const t = toastEl; ([...$$("dialog[open]")].pop() || document.body).appendChild(t); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 4000); }
 
 /* ---------- seed data ---------- */
 const CATS = ["Hot Coffees & Chai", "Cold Brews & Shakes", "All-Day Bites", "Desserts & Bakes"];
@@ -409,18 +543,10 @@ const LocalAPI = {
   async setPayment(id, status, method) { writeDB(d => { const o = d.orders.find(x => x.id === id); if (o) { o.payment_status = status; o.payment_method = method; } }); },
   async deleteOrder(id) { writeDB(d => d.orders = d.orders.filter(o => o.id !== id)); },
   async setStatus(id, status) { writeDB(d => { const o = d.orders.find(x => x.id === id); if (o) o.status = status; }); },
-  async saveItem(item) {
-    return writeDB(d => {
-      const i = d.menu.findIndex(m => m.id === item.id);
-      const saved = i >= 0
-        ? (d.menu[i] = { ...d.menu[i], ...item })
-        : { ...item, id: item.id || uuid(), sort_order: Math.max(0, ...d.menu.map(m => Number(m.sort_order) || 0)) + 1 };
-      if (i < 0) d.menu.push(saved);
-      return saved;
-    });
-  },
+  async saveItem(item) { return writeDB(d => { const i = d.menu.findIndex(m => m.id === item.id); if (i >= 0) { d.menu[i] = { ...d.menu[i], ...item }; return item.id; } const id = uuid(); d.menu.push({ ...item, id, sort_order: Math.max(0, ...d.menu.map(m => m.sort_order)) + 1 }); return id; }); },
   async deleteItem(id) { writeDB(d => d.menu = d.menu.filter(m => m.id !== id)); },
-  async saveSettings(s) { writeDB(d => d.settings = s); },
+  async saveSettings(s) { writeDB(d => d.settings = { ...d.settings, ...s }); },
+  async renameCategory(from, to) { writeDB(d => d.menu.forEach(m => { if (m.category === from) m.category = to; })); },
   async reset() { writeDB(d => { d.menu = structuredClone(SEED_MENU); d.settings = { ...SEED_SETTINGS }; d.orders = []; d.seq = 101; }); }
 };
 
@@ -445,21 +571,16 @@ const CloudAPI = {
     history = history.filter(o => o.id !== id);
   },
   async saveItem(item) {
-    const row = { ...item };
-    delete row.id;
-    let saved;
-    if (item.id) saved = await q(sb.from("menu_items").update(row).eq("id", item.id).select().single());
-    else saved = await q(sb.from("menu_items").insert({
-      ...row,
-      id: uuid(),
-      sort_order: Math.max(0, ...S.menu.map(m => Number(m.sort_order) || 0)) + 1
-    }).select().single());
-    if (!saved) throw new Error("The menu item was not returned after saving");
-    return { ...saved, price: Number(saved.price) };
+    const row = { ...item }; delete row.id;
+    const rows = item.id ? await q(sb.from("menu_items").update(row).eq("id", item.id).select())
+      : await q(sb.from("menu_items").insert({ ...row, sort_order: Math.max(0, ...S.menu.map(m => m.sort_order)) + 1 }).select());
+    staffRows(rows);
+    return rows[0].id;
   },
   async deleteItem(id) { staffRows(await q(sb.from("menu_items").delete().eq("id", id).select())); },
   async saveSettings(s) { staffRows(await q(sb.from("cafe_settings").update({ ...s, updated_at: new Date().toISOString() }).eq("id", 1).select())); },
-  async reset() { await q(sb.rpc("reset_demo")); history = []; }
+  async renameCategory(from, to) { staffRows(await q(sb.from("menu_items").update({ category: to }).eq("category", from).select())); },
+  async reset() { await q(sb.rpc("reset_demo")); history = []; if (S.hasCats) await q(sb.from("cafe_settings").update({ categories: [] }).eq("id", 1).select()); }
 };
 const api = () => CLOUD ? CloudAPI : LocalAPI;
 
@@ -473,20 +594,24 @@ async function loadHistory() {
   } catch (e) { toast("Could not load older orders: " + e.message); }
 }
 
-let busy = false, again = false;
-async function refresh() {
-  if (!CLOUD) return applyLocal();
-  if (!sb) return;
-  if (busy) { again = true; return; }
-  busy = true;
+let running = null, again = false;
+function refresh() {
+  if (!CLOUD) return Promise.resolve(applyLocal());
+  if (!sb) return Promise.resolve();
+  if (running) { again = true; return running; }
+  running = (async () => { do { again = false; await load(); } while (again); })().finally(() => running = null);
+  return running;
+}
+async function load() {
   try {
     const [menu, set] = await Promise.all([
       q(sb.from("menu_items").select("*").order("sort_order").order("created_at")),
       q(sb.from("cafe_settings").select("*").eq("id", 1))
     ]);
     S.menu = menu.map(m => ({ ...m, price: Number(m.price) }));
-    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), upi_id: set[0].upi_id || "" };
+    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), upi_id: set[0].upi_id || "", categories: Array.isArray(set[0].categories) ? set[0].categories : [] };
     S.hasUpi = "upi_id" in (set[0] || {});
+    S.hasCats = "categories" in (set[0] || {});
     S.loaded = S.online = true;
     store.set("bt_cache", { menu: S.menu, settings: S.settings });
     if (S.staff) {
@@ -497,7 +622,6 @@ async function refresh() {
       if (S.staff) setOrders([...new Map([...history, ...recent, ...open].map(o => [o.id, o])).values()]);
     } else render();
   } catch (e) { S.online = false; render(); }
-  finally { busy = false; if (again) { again = false; refresh(); } }
 }
 
 function setOrders(list) {
@@ -505,6 +629,7 @@ function setOrders(list) {
   const fresh = known ? list.filter(o => !known.has(o.id) && o.status === "New") : [];
   known = new Set([...(known || []), ...list.map(o => o.id)]);
   S.orders = list; render();
+  if (CLOUD && S.staff) store.set("bt_orders", list.filter(o => NEXT[o.status] || new Date(o.created_at).toDateString() === new Date().toDateString()).slice(0, 200));
   if (fresh.length && unlocked()) { chime(); toast("New order " + fresh.map(o => "#" + o.order_code).join(", ")); }
 }
 
@@ -527,9 +652,14 @@ async function applySession(session, announce) {
   let staff = false;
   if (session) {
     try { staff = !!(await q(sb.rpc("is_staff"))); }
-    catch (e) { if (announce) $("#loginErr").textContent = "Could not check access: " + e.message; return; }
+    catch (e) {
+      // offline start of the installed app: show the last saved orders to a user already verified on this device
+      if (!announce && store.get("bt_staff", null) === (session.user?.id || "staff")) { S.staff = true; S.online = false; S.orders = store.get("bt_orders", []); render(); subscribe(); return; }
+      if (announce) $("#loginErr").textContent = "Could not check access: " + e.message; return;
+    }
     if (!staff) { $("#loginErr").textContent = "This account is not on the staff list. Run the last SQL step."; try { await sb.auth.signOut(); } catch (e) {} }
   }
+  if (staff) store.set("bt_staff", session.user?.id || "staff"); else { store.set("bt_staff", null); store.set("bt_orders", []); }
   if (staff === S.staff) return render();
   S.staff = staff;
   if (!staff) { S.orders = []; history = []; known = null; $("#walkDlg").close(); $("#itemDlg").close(); $("#print").innerHTML = ""; document.body.classList.remove("ticket"); }
@@ -561,8 +691,7 @@ async function start() {
 }
 
 /* ---------- UI state ---------- */
-let deskMode = "updates";
-let deskTab = "queue";
+let mode = "orders", sub = { orders: "New", sales: "Summary" }, walkCat = "All", freshItem = "";
 let walk = {};   // id -> {qty, note}
 let method = store.get("bt_method", "browser") === "rawbt" ? "rawbt" : "browser";
 let width = store.get("bt_width", "80") === "58" ? "58" : "80";
@@ -586,7 +715,10 @@ function chime() {
 /* ---------- rendering ---------- */
 const DIET = { veg: "Veg", egg: "Contains Egg", nonveg: "Non-Veg" };
 const diet = d => `<span class="diet ${esc(d)}"><i></i>${DIET[d] || "Veg"}</span>`;
-const categories = () => [...new Set([...CATS, ...S.menu.map(m => m.category)])];
+const categories = () => {
+  const saved = (S.settings.categories || []).filter(Boolean);
+  return [...new Set([...(saved.length ? saved : CATS), ...S.menu.map(m => m.category)])];
+};
 
 function render() { document.title = "Counter — " + S.settings.cafe_name; renderCounter(); }
 
@@ -598,7 +730,7 @@ function renderBadge() {
 
 const NEXT = { New: ["Preparing", "Start preparing"], Preparing: ["Ready", "Mark ready"], Ready: ["Completed", "Completed / Served"] };
 const who = o => o.order_type === "dine-in" ? "Table " + o.table_or_customer : o.table_or_customer;
-const elapsed = iso => { const s = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 1000)); const m = Math.floor(s / 60); return m >= 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m + "m " + String(s % 60).padStart(2, "0") + "s"; };
+const elapsed = iso => { const m = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 60000)); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.floor(m / 60) + "h " + (m % 60) + "m ago"; };
 
 /* payment_status is missing until upgrade.sql has been run, so nothing is enforced before that */
 const mustPay = o => o.order_type === "takeaway" && o.payment_status === "Unpaid";
@@ -611,127 +743,180 @@ function payRow(o) {
     ${window.QR && upiId() ? `<button id="upiqr-${id}" data-act="upiqr" data-id="${id}">Show UPI QR</button>` : ""}</div>`;
 }
 
+const ICONS = {
+  orders: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" fill="currentColor"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+  sales: '<path d="M4 4v16h16M7 15l4-5 3 3 5-7"/>',
+  setting: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
+  table: '<path d="M3 8h18M5 8v11M19 8v11M5 13h14M4 4h16v4H4z"/>',
+  walk: '<circle cx="13" cy="4" r="1.8"/><path d="m12 8-3 3v4M12 8l2 5 3 2M14 13l-1 3-3 6M13 16l3 6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check: '<path d="m4 12 5 5L20 6"/>',
+  bell: '<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/>'
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+const MODES = [["orders", "Order's Update", "Orders"], ["edit", "Edit", "Edit"], ["sales", "Sale's", "Sales"], ["setting", "Setting", "Settings"]];
+const ACTIVE = ["New", "Preparing", "Ready"];
+const SUBS = { orders: [["New", "New"], ["Preparing", "Preparing"], ["Ready", "Ready"]], sales: [["Summary", "Summary"], ["Completed", "Completed"], ["Cancelled", "Cancelled"]] };
+const STEP = { New: "Accept Order", Preparing: "Mark Ready", Ready: "Served" };
+const openMore = new Set();   // cards whose extra buttons are showing
+const two = n => String(n).padStart(2, "0");
+const pressed = (el, on) => el.setAttribute("aria-pressed", on);
 function renderCounter() {
   renderBadge();
   const needLogin = CLOUD && !S.staff, needPin = !needLogin && pinOn && !pinOpen, open = unlocked();
-  $("#loginGate").hidden = !needLogin; $("#pinGate").hidden = !needPin; $("#desk").hidden = !open;
+  $("#loginGate").hidden = !needLogin; $("#pinGate").hidden = !needPin; $("#desk").hidden = !open; $("#gateLinks").hidden = open;
   $("#pinHint").textContent = DEMO_PIN;
   $$("[data-staff]").forEach(e => e.hidden = !open);
-  $("#outBtn").hidden = !(open && CLOUD); $("#lockBtn").hidden = !(open && pinOn);
-  $("#soundBtn").textContent = soundOn ? "🔔 Chime on" : "🔕 Chime off";
-  $("#widthBtn").textContent = "🖨 " + width + "mm";
-  $("#methodBtn").textContent = method === "rawbt" ? "Print via: RawBT" : "Print via: Browser";
-  $("#pinBtn").textContent = "PIN lock: " + (pinOn ? "on" : "off");
+  $("#lockBtn").hidden = !(open && pinOn); $("#outBtn").hidden = !CLOUD;
+  $("#brandName").textContent = S.settings.cafe_name;
   if (!open) return;
 
-  const modes = [["updates", "Order's Update"], ["sales", "Sale's"], ["edit", "Edit"], ["settings", "Setting"]];
-  paint($("#deskTabs"), modes.map(([key, label]) =>
-    `<button id="mode-${key}" data-act="mode" data-mode="${key}" aria-pressed="${key === deskMode}">${label}</button>`
-  ).join(""));
-  const subviews = deskMode === "updates"
-    ? [["queue", "Live Queue"], ["preparing", "Preparing"], ["ready", "Ready"]]
-    : deskMode === "sales"
-      ? [["salesSummary", "Summary"], ["complete", "Completed"], ["cancelled", "Cancelled"]]
-      : [];
-  $("#subTabs").hidden = !subviews.length;
-  paint($("#subTabs"), subviews.map(([key, label]) => {
-    const status = { preparing: "Preparing", ready: "Ready", cancelled: "Cancelled", complete: "Completed" }[key];
-    const count = key === "queue"
-      ? S.orders.filter(o => ["New", "Preparing", "Ready"].includes(o.status)).length
-      : status ? S.orders.filter(o => o.status === status).length : null;
-    return `<button id="tab-${key}" data-act="tab" data-tab="${key}" aria-pressed="${key === deskTab}">${label}${count === null ? "" : ` (${count})`}</button>`;
-  }).join(""));
-  $("#salesView").hidden = deskMode !== "sales";
-  $("#ordersView").hidden = !["updates", "sales"].includes(deskMode) || (deskMode === "sales" && deskTab === "salesSummary");
-  $("#manageView").hidden = deskMode !== "edit";
-  $("#settingsView").hidden = deskMode !== "settings";
-  if (deskMode === "edit") return renderManage();
-  if (deskMode === "settings") return renderSettings();
-  if (deskMode === "sales" && deskTab === "salesSummary") return renderSales();
+  const count = st => S.orders.filter(o => o.status === st).length;
+  const today = o => new Date(o.created_at).toDateString() === new Date().toDateString();
+  $("#bar").dataset.mode = mode;
+  paint($("#bar"), MODES.map(([k, l, s]) => `<button id="mode-${k}" data-act="mode" data-mode="${k}" aria-pressed="${k === mode}">${ic(k)}<span class="long">${l}</span><span class="short">${s}</span>${k === "orders" && count("New") ? `<span class="dot">${count("New")}</span>` : ""}</button>`).join("")
+    + `<button class="walk" id="walkOpen" data-act="walkin" aria-label="New walk-in order"><span class="plus" aria-hidden="true">+</span><span class="long">+NEW WALK IN ORDER</span><span class="short">New Order</span></button>`);
+  $("#bellBtn").classList.toggle("has", count("New") > 0);
+  $("#bellBtn").setAttribute("aria-label", count("New") + " new orders. Show them");
+  const view = sub[mode];
+  paint($("#subTabs"), (SUBS[mode] || []).map(([k, l]) => `<button id="sub-${k}" data-act="sub" data-sub="${k}" aria-pressed="${k === view}">${l}${mode === "orders" ? ` (${two(count(k))})` : ""}</button>`).join(""));
+  const listing = mode === "orders" || (mode === "sales" && view !== "Summary");
+  $("#subTabs").hidden = !SUBS[mode];
+  $("#searchBox").hidden = !listing; $("#summary").hidden = mode !== "orders";
+  $("#ordersView").hidden = !listing; $("#salesView").hidden = !(mode === "sales" && view === "Summary"); $("#editView").hidden = mode !== "edit"; $("#settingView").hidden = mode !== "setting";
+  if ($("#walkDlg").open) renderWalk();
 
-  const filters = {
-    queue: ["New", "Preparing", "Ready"],
-    preparing: ["Preparing"],
-    ready: ["Ready"],
-    cancelled: ["Cancelled"],
-    complete: ["Completed"]
-  };
-  let list = S.orders.filter(o => filters[deskTab].includes(o.status));
-  if (deskTab === "queue") list = list.reverse();   // oldest first
-  const card = o => {
-    const id = esc(o.id), n = NEXT[o.status];
-    return `<article class="card order ${esc(o.status)}">
-      <div class="row"><h3>#${esc(o.order_code)}</h3><span class="badge">${esc(o.status)}</span></div>
-      <div class="row"><span class="badge ${o.order_type === "takeaway" ? "demo" : "cloud"}">${o.order_type === "takeaway" ? "Takeaway · " : "Dine-In · "}${esc(who(o))}</span>
-        <span>⏱ ${n ? `<b data-since="${esc(o.created_at)}">${elapsed(o.created_at)}</b>` : new Date(o.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></div>
-      ${o.phone ? `<div>📞 ${esc(o.phone)}</div>` : ""}
-      <ul>${o.items_json.map(l => `<li><b>${l.qty} ×</b> ${esc(l.name)}${l.note ? `<span class="note">⚠ ${esc(l.note)}</span>` : ""}</li>`).join("")}</ul>
-      ${o.order_note ? `<span class="note">Order note: ${esc(o.order_note)}</span>` : ""}
-      <div class="row" style="margin:8px 0"><span>Total</span><b>${money(o.total)}</b></div>
-      ${o.status === "Cancelled" ? "" : payRow(o)}
-      <div class="actions">
-        ${n && mustPay(o) ? `<button class="dark" disabled>Take payment first</button>` : n ? `<button class="dark" id="st-${id}" data-act="status" data-id="${id}" data-to="${n[0]}">${n[1]}</button>` : ""}
-        <button id="kot-${id}" data-act="kot" data-id="${id}">Print KOT</button>
-        ${o.status === "Cancelled" ? "" : `<button id="bill-${id}" data-act="bill" data-id="${id}">Print Bill</button>`}
-        ${n ? `<button class="danger" id="x-${id}" data-act="status" data-id="${id}" data-to="Cancelled">Cancel</button>` : ""}
-        <button class="danger" id="rm-${id}" data-act="delOrder" data-id="${id}">Delete</button>
-      </div></article>`;
-  };
-  paint($("#orders"), deskTab === "queue"
-    ? `<div class="board">${[["New", "New"], ["Preparing", "Preparing"], ["Ready", "Ready to serve"]].map(([st, label]) => {
-        const col = list.filter(o => o.status === st);
-        return `<section class="col" style="padding:10px"><h2>${label} (${col.length})</h2>${col.map(card).join("") || "<p>Nothing here.</p>"}</section>`;
-      }).join("")}</div>`
-    : list.length ? `<div class="grid">${list.map(card).join("")}</div>` : "<p>No orders here yet.</p>");
+  const waiting = ACTIVE.reduce((a, st) => a + count(st), 0);
+  paint($("#summary"), `<span>Total: <b class="a">${two(waiting)}</b></span><i>•</i><span>Pending: <b class="a">${two(count("New"))}</b></span><i>•</i><span>Prep: <b class="b">${two(count("Preparing"))}</b></span><i>•</i><span>Ready: <b class="c">${two(count("Ready"))}</b></span>`);
+  if (mode === "edit") return renderManage();
+  if (mode === "setting") return renderSettings();
+  if (mode === "sales" && view === "Summary") {
+    const sold = S.orders.filter(o => o.status !== "Cancelled" && today(o));
+    paint($("#stats"), [["Orders Today", sold.length], ["Sale's Today", "₹" + Math.round(sold.reduce((a, o) => a + paise(o.total), 0) / 100).toLocaleString("en-IN")], ["Waiting Now", waiting],
+      ["Completed Today", S.orders.filter(o => o.status === "Completed" && today(o)).length], ["Cancelled Today", S.orders.filter(o => o.status === "Cancelled" && today(o)).length]]
+      .map(([l, v]) => `<div class="card"><small>${l}</small><b>${v}</b></div>`).join(""));
+    return;
+  }
+
+  const term = $("#orderSearch").value.trim().toLowerCase();
+  let list = S.orders.filter(o => term && mode === "orders" ? ACTIVE.includes(o.status) : o.status === view);
+  if (term) list = list.filter(o => ["#" + o.order_code, who(o), o.phone, ...o.items_json.map(l => l.name)].join(" ").toLowerCase().includes(term));
+  if (mode === "orders") list = list.reverse();   // oldest first
+  paintList($("#orders"), list.map(o => [o.id, card(o)]), `<p style="text-align:center;padding:30px">${term ? "No order matches." : "No orders here."}</p>`);
+  tick();
+}
+
+function card(o) {
+  const id = esc(o.id), n = NEXT[o.status], more = openMore.has(o.id);
+  const go = !n ? "" : mustPay(o) ? `<button class="go" disabled>Take payment first</button>`
+    : `<button class="go" id="st-${id}" data-act="status" data-id="${id}" data-to="${n[0]}">${ic("check")} ${STEP[o.status]}</button>`;
+  return `<article class="card order ${esc(o.status)}" aria-label="Order ${esc(o.order_code)}">
+    <div class="otop"><h3>#${esc(o.order_code)}</h3><span class="chip ${esc(o.status)}">${o.status === "New" ? ic("bell") + " " : ""}${esc(o.status)}</span></div>
+    <div class="omid"><span>${ic(o.order_type === "takeaway" ? "walk" : "table")} ${o.order_type === "takeaway" ? "Takeaway · " : ""}${esc(who(o))}</span><b class="amt">₹${rupees(o.total)}</b></div>
+    ${o.phone ? `<div>📞 ${esc(o.phone)}</div>` : ""}
+    <ul>${o.items_json.map(l => `<li>${l.qty} × ${esc(l.name)}${l.note ? `<span class="note">⚠ ${esc(l.note)}</span>` : ""}</li>`).join("")}</ul>
+    ${o.order_note ? `<span class="note">Order note: ${esc(o.order_note)}</span>` : ""}
+    ${o.status === "Cancelled" ? "" : payRow(o)}
+    <div class="ofoot"><span class="ago">${ic("clock")} ${n ? `<span data-since="${esc(o.created_at)}"></span>` : new Date(o.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
+      <button class="dots" id="more-${id}" data-act="more" data-id="${id}" aria-expanded="${more}" aria-label="Print, cancel and delete for order ${esc(o.order_code)}">⋯</button>${go}</div>
+    <div class="extra"${more ? "" : " hidden"}>
+      <button id="kot-${id}" data-act="kot" data-id="${id}">Print KOT</button>
+      ${o.status === "Cancelled" ? "" : `<button id="bill-${id}" data-act="bill" data-id="${id}">Print Bill</button>`}
+      ${n ? `<button class="danger" id="x-${id}" data-act="status" data-id="${id}" data-to="Cancelled">Cancel</button>` : ""}
+      <button class="danger" id="rm-${id}" data-act="delOrder" data-id="${id}">Delete</button>
+    </div></article>`;
+}
+
+/* only the cards that changed are rebuilt, so the list does not flicker or jump */
+function paintList(el, rows, empty) {
+  if (!rows.length) { el._rows = null; return paint(el, empty); }
+  if (!el._rows) { el.innerHTML = '<div class="grid"></div>'; el._html = null; el._rows = new Map(); }
+  const grid = el.firstElementChild, focus = document.activeElement?.id, next = new Map();
+  rows.forEach(([key, html], i) => {
+    let c = el._rows.get(key);
+    if (!c || c.html !== html) {
+      const t = document.createElement("template"); t.innerHTML = html;
+      const node = t.content.firstElementChild;
+      if (c) c.node.replaceWith(node);
+      c = { node, html };
+    }
+    next.set(key, c);
+    if (grid.children[i] !== c.node) grid.insertBefore(c.node, grid.children[i] || null);
+  });
+  el._rows.forEach((c, key) => { if (!next.has(key)) c.node.remove(); });
+  el._rows = next;
+  if (focus && document.activeElement?.id !== focus) document.getElementById(focus)?.focus({ preventScroll: true });
+}
+
+/* waiting times: touch the page only when the words change */
+function tick() {
+  $$("[data-since]").forEach(e => {
+    const text = elapsed(e.dataset.since);
+    if (e.textContent !== text) { e.textContent = text; e.classList.toggle("late", Date.now() - new Date(e.dataset.since) > 10 * 60e3); }
+  });
 }
 
 let settingsDirty = false;
 function renderManage() {
+  const term = $("#mSearch").value.trim().toLowerCase();
   paint($("#mlist"), categories().map(c => {
-    const rows = S.menu.filter(m => m.category === c);
-    return rows.length ? `<h3 style="margin:14px 0 0;font-size:1rem">${esc(c)}</h3>` + rows.map(m => `<div class="mrow">
-      ${photo(m.image_url) ? `<img src="${esc(photo(m.image_url))}" alt="" style="width:56px;height:42px;object-fit:cover;border-radius:8px">` : ""}
+    const rows = S.menu.filter(m => m.category === c && m.name.toLowerCase().includes(term));
+    return rows.length ? `<h3 style="margin:14px 0 0;font-size:1rem">${esc(c)}</h3>` + rows.map(m => `<div class="mrow${m.id === freshItem ? " fresh" : ""}" data-row="${esc(m.id)}">
+      ${photo(m.image_url) ? `<img src="${esc(photo(m.image_url))}" alt="" loading="lazy" decoding="async" width="56" height="42" style="width:56px;height:42px;object-fit:cover;border-radius:8px">` : ""}
       <div class="grow"><b>${esc(m.name)}</b> · ${money(m.price)}<br>${diet(m.dietary)} ${m.is_available ? "" : "<b class='err'>Sold out</b>"}</div>
       <button id="av-${esc(m.id)}" data-act="avail" data-id="${esc(m.id)}">${m.is_available ? "Mark sold out" : "Back in stock"}</button>
       <button id="ed-${esc(m.id)}" data-act="editItem" data-id="${esc(m.id)}">Edit</button>
       <button id="del-${esc(m.id)}" class="danger" data-act="delItem" data-id="${esc(m.id)}">Delete</button></div>`).join("") : "";
-  }).join("") || "<p>The menu is empty. Add your first item.</p>");
-}
-
-function renderSales() {
-  const todayOrders = S.orders.filter(o => new Date(o.created_at).toDateString() === new Date().toDateString());
-  const today = todayOrders.filter(o => o.status !== "Cancelled");
-  const waiting = S.orders.filter(o => ["New", "Preparing", "Ready"].includes(o.status));
-  const total = Math.round(today.reduce((sum, o) => sum + paise(o.total), 0) / 100).toLocaleString("en-IN");
-  const stats = [
-    ["Orders Today", today.length],
-    ["Sale's Today", "₹" + total],
-    ["Waiting Now", waiting.length],
-    ["Completed Today", todayOrders.filter(o => o.status === "Completed").length, "complete"],
-    ["Cancelled Today", todayOrders.filter(o => o.status === "Cancelled").length, "cancelled"]
-  ];
-  paint($("#stats"), stats.map(([label, value, tab]) => `<article class="card"><small>${label}</small><b>${value}</b>
-    ${tab ? `<button class="link sales-link" data-act="salesStatus" data-tab="${tab}">View orders</button>` : ""}</article>`).join(""));
+  }).join("") || `<p>${term ? "No item matches." : "The menu is empty. Add your first item."}</p>`);
+  paint($("#catList"), categories().map((c, i) => `<div class="mrow"><div class="grow"><b>${esc(c)}</b> · ${S.menu.filter(m => m.category === c).length} item(s)</div>
+    <button id="cr-${i}" data-act="catRename" data-cat="${esc(c)}">Rename</button><button id="cd-${i}" class="danger" data-act="catDelete" data-cat="${esc(c)}">Delete</button></div>`).join(""));
 }
 
 function renderSettings() {
-  if (!settingsDirty) {
-    const f = $("#settingsForm");
-    Object.keys(SEED_SETTINGS).forEach(k => { if (f.elements[k]) f.elements[k].value = S.settings[k] ?? ""; });
-  }
-  const link = new URL("index.html", location.href);
-  $("#customerLink").href = link.href;
-  $("#customerLink").textContent = link.href;
+  const now = { sound: soundOn ? "on" : "off", width, method, pin: pinOn ? "on" : "off" };
+  $$("[data-act=set]").forEach(b => pressed(b, now[b.dataset.k] === b.dataset.v));
+  $("#custLink").value = new URL("index.html", location.href).href.split(/[?#]/)[0];
+  if (!settingsDirty) { const f = $("#settingsForm"); Object.keys(SEED_SETTINGS).forEach(k => f.elements[k].value = S.settings[k] ?? ""); }
+}
+
+/* ---------- categories ---------- */
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+async function saveCategories(list, ok) {
+  if (CLOUD && !S.hasCats) { toast("Run the new upgrade.sql in Supabase first to save the category list."); return false; }
+  return save(() => api().saveSettings({ categories: list }), ok);
+}
+$("#catForm").addEventListener("submit", async e => {
+  e.preventDefault(); const input = e.target.elements.name, name = input.value.trim();
+  if (!name) return toast("Type the category name.");
+  if (categories().some(c => sameName(c, name))) return toast("That category already exists.");
+  if (await saveCategories([...categories(), name], "Category added")) input.value = "";
+});
+async function renameCategory(from) {
+  const to = (prompt("New name for " + from, from) || "").trim().slice(0, 40);
+  if (!to || to === from) return;
+  if (categories().some(c => c !== from && sameName(c, to))) return toast("That category already exists.");
+  const list = categories().map(c => c === from ? to : c), used = S.menu.some(m => m.category === from);
+  if (!used) return saveCategories(list, "Category renamed");
+  if (await save(() => api().renameCategory(from, to), "Category renamed") && (!CLOUD || S.hasCats)) await saveCategories(list);
+}
+async function deleteCategory(name) {
+  const n = S.menu.filter(m => m.category === name).length;
+  if (n) return toast("Move or delete its " + n + " item(s) first (use Edit on each item).");
+  if (confirm("Delete the category " + name + "?")) await saveCategories(categories().filter(c => c !== name), "Category deleted");
 }
 
 function renderWalk() {
   const term = $("#walkSearch").value.trim().toLowerCase();
-  const list = S.menu.filter(m => m.is_available && (m.name.toLowerCase().includes(term)));
+  const cats = categories().filter(c => S.menu.some(m => m.is_available && m.category === c));
+  if (walkCat !== "All" && !cats.includes(walkCat)) walkCat = "All";
+  paint($("#walkCats"), ["All", ...cats].map((c, i) => `<button type="button" id="wc-${i}" data-act="walkCat" data-cat="${esc(c)}" aria-pressed="${c === walkCat}">${esc(c)}</button>`).join(""));
+  const list = S.menu.filter(m => m.is_available && (walkCat === "All" || term || m.category === walkCat) && m.name.toLowerCase().includes(term));
   const t = totals(S.menu.filter(m => m.is_available && walk[m.id]).map(m => ({ price: m.price, qty: walk[m.id].qty })), S.settings.gst_percent);
   paint($("#walkItems"), list.map(m => { const w = walk[m.id], id = esc(m.id); return `<div class="mrow">
     <div class="grow">${esc(m.name)} · ${money(m.price)}</div>
-    <span class="qty"><button type="button" id="wd-${id}" data-act="walkQty" data-id="${id}" data-d="-1" aria-label="Less">−</button><b>${w ? w.qty : 0}</b>
-    <button type="button" id="wi-${id}" data-act="walkQty" data-id="${id}" data-d="1" aria-label="More">+</button></span>
+    <span class="qty"><button type="button" id="wd-${id}" data-act="walkQty" data-id="${id}" data-d="-1" aria-label="Remove one ${esc(m.name)}">−</button><b>${w ? w.qty : 0}</b>
+    <button type="button" id="wi-${id}" data-act="walkQty" data-id="${id}" data-d="1" aria-label="Add one ${esc(m.name)}">+</button></span>
     ${w ? `<input id="wn-${id}" data-wnote="${id}" value="${esc(w.note)}" maxlength="120" placeholder="Prep note" aria-label="Prep note">` : ""}</div>`; }).join(""));
   $("#walkBtn").textContent = "Send to kitchen · " + money(t.total);
 }
@@ -767,13 +952,13 @@ $("#walkForm").addEventListener("submit", async e => {
   walkSending = true; $("#walkBtn").disabled = true;
   try {
     const o = await submitOrder("walk", type, w, "", f.note.value.trim(), items);
-    walk = {}; e.target.reset(); $("#walkDlg").close(); deskMode = "updates"; deskTab = "queue"; toast("Order #" + o.order_code + " sent to kitchen"); await refresh(); render();
+    walk = {}; e.target.reset(); $("#walkDlg").close(); mode = "orders"; sub.orders = "New"; $("#orderSearch").value = ""; toast("Order #" + o.order_code + " sent to kitchen"); await refresh(); render();
   } catch (x) { err.textContent = "Not sent: " + x.message; }
   finally { walkSending = false; $("#walkBtn").disabled = false; }
 });
 
 /* ---------- staff forms ---------- */
-const needsUpgrade = m => /upi_id|image_url|payment_|bucket not found|permission denied for table orders/i.test(m) ? "run upgrade.sql in Supabase first." : m;
+const needsUpgrade = m => /upi_id|image_url|categories|payment_|bucket not found|permission denied for table orders/i.test(m) ? "run upgrade.sql in Supabase first." : m;
 async function save(fn, ok) {
   try { await fn(); await refresh(); if (ok) toast(ok); return true; }
   catch (e) { toast("Not saved: " + needsUpgrade(e.message)); return false; }
@@ -837,33 +1022,45 @@ function openItem(id) {
   const f = $("#itemForm"), m = S.menu.find(x => x.id === id);
   f.reset(); f.dataset.id = m ? m.id : "";
   $("#itemTitle").textContent = m ? "Edit item" : "Add item";
-  $("#categoryOptions").innerHTML = categories().map(c => `<option value="${esc(c)}"></option>`).join("");
+  f.elements.category.innerHTML = categories().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("") + `<option value="__new__">+ New category…</option>`;
+  f.elements.newcat.hidden = true; $("#itemErr").textContent = "";
   f.elements.is_available.checked = m ? m.is_available : true;
   if (m) ["name", "category", "price", "description", "dietary"].forEach(k => f.elements[k].value = m[k]);
   photoState = { old: m?.image_url || "", removed: false };
   showPhoto(photoState.old);
   $("#itemDlg").showModal();
 }
+$("#itemForm").elements.category.addEventListener("change", e => {
+  const box = $("#itemForm").elements.newcat; box.hidden = e.target.value !== "__new__"; if (!box.hidden) box.focus();
+});
 $("#itemForm").addEventListener("submit", async e => {
-  e.preventDefault(); const f = e.target.elements;
-  const item = { name: f.name.value.trim(), category: f.category.value.trim(), price: Math.round(Number(f.price.value) * 100) / 100, description: f.description.value.trim(), dietary: f.dietary.value, is_available: f.is_available.checked };
-  if (!item.name || !item.category || !(item.price > 0)) return toast("Enter a name, category and a price above ₹0.");
-  if (e.target.dataset.id) item.id = e.target.dataset.id;
-  const btn = e.target.querySelector(".primary"); if (btn.disabled) return; btn.disabled = true;
+  e.preventDefault(); const form = e.target, f = form.elements, err = $("#itemErr");
+  const isNew = f.category.value === "__new__", typed = isNew ? f.newcat.value.trim() : f.category.value;
+  const category = categories().find(c => sameName(c, typed)) || typed;
+  const item = { name: f.name.value.trim(), category, price: Math.round(Number(f.price.value) * 100) / 100, description: f.description.value.trim(), dietary: f.dietary.value, is_available: f.is_available.checked };
+  err.textContent = !item.name ? "Enter the item name." : !(item.price > 0 && item.price <= 100000) ? "Enter a price between ₹1 and ₹1,00,000." : !item.category ? "Enter the category name." : "";
+  if (err.textContent) return;
+  if (form.dataset.id) item.id = form.dataset.id;
+  const btn = form.querySelector(".primary"); if (btn.disabled) return; btn.disabled = true; btn.textContent = "Saving…";
   const file = f.photo.files[0], before = photoState.old;
-  let uploaded = "";
-  const done = await save(async () => {
-    if (file) item.image_url = uploaded = await uploadPhoto(await shrink(file));
-    else if (photoState.removed) item.image_url = "";
-    const saved = await api().saveItem(item);
-    const index = S.menu.findIndex(m => m.id === saved.id);
-    if (index < 0) S.menu.push(saved); else S.menu[index] = saved;
-    if (CLOUD) store.set("bt_cache", { menu: S.menu, settings: S.settings });
-    render();
-  }, "Menu updated");
-  if (done) { $("#itemDlg").close(); if ("image_url" in item && before !== item.image_url) dropPhoto(before); }
-  else if (uploaded) dropPhoto(uploaded);
-  btn.disabled = false;
+  let uploaded = "", photoProblem = "";
+  try {
+    if (file) {   // a photo problem must never stop the item itself from being saved
+      try { item.image_url = uploaded = await uploadPhoto(await shrink(file)); }
+      catch (x) { photoProblem = needsUpgrade(x.message); }
+    } else if (photoState.removed) item.image_url = "";
+    const id = await api().saveItem(item);
+    await refresh();
+    if (isNew && CLOUD && S.hasCats && S.settings.categories.length && !S.settings.categories.includes(item.category)) await saveCategories([...S.settings.categories, item.category]);
+    if ("image_url" in item && before !== item.image_url) dropPhoto(before);
+    $("#itemDlg").close();
+    freshItem = id; $("#mSearch").value = ""; render();
+    $(`[data-row="${CSS.escape(String(id))}"]`)?.scrollIntoView({ block: "center" });
+    toast(photoProblem ? "Item saved, but not the photo: " + photoProblem : "Saved: " + item.name);
+  } catch (x) {
+    if (uploaded) dropPhoto(uploaded);
+    err.textContent = "Not saved: " + needsUpgrade(x.message);
+  } finally { btn.disabled = false; btn.textContent = "Save item"; }
 });
 
 /* ---------- RawBT (Android): plain ESC/POS text sent to the RawBT app ---------- */
@@ -913,11 +1110,8 @@ function escpos(o, kind) {
     if (o.payment_status === "Paid") { put(rule); put("PAID" + (o.payment_method ? " - " + o.payment_method.toUpperCase() : ""), { center: true, bold: true, size: 1 }); }
     else if (window.UPI && upiId()) { put(rule); put("Scan to pay by UPI", { center: true }); t += qrCommand(upiLink(o.total, o.order_code)); }
     put(rule); put("Thank you for giving in to temptation.", { center: true }); put("Visit again!", { center: true });
-    if (/^https?:\/\//i.test(S.settings.instagram_url || "")) {
-      put("Follow us on Instagram", { center: true, bold: true });
-      t += qrCommand(S.settings.instagram_url.trim());
-      put(S.settings.instagram_url.trim(), { center: true });
-    }
+    const insta = String(S.settings.instagram_url || "").trim();
+    if (insta) { put("Follow us on Instagram", { center: true, bold: true }); t += qrCommand(insta); put(insta, { center: true }); }
   }
   return t + "\x1bd\x04\x1dV\x42\x00";   // feed, then cut (ignored by printers without a cutter)
 }
@@ -964,7 +1158,7 @@ $("#qrForm").addEventListener("submit", e => {
   store.set("bt_qrbase", base); f.base.value = base; $("#qrPrint").hidden = false;
 });
 function printQrSheet() {
-  if (!qrTables.length) return;
+  if (!qrTables.length || !$("#qrOut").children.length) return;
   const p = $("#print"); p.className = "sheet";
   p.innerHTML = `<h1>${esc(S.settings.cafe_name)}: table QR codes</h1><div class="qrgrid">${$("#qrOut").innerHTML}</div>`;
   document.body.classList.add("ticket"); void p.offsetHeight; window.print();
@@ -993,8 +1187,7 @@ function printTicket(o, kind) {
       ${b.off ? line("Round off", b.off) : ""}
       <tr class="big"><td colspan="2">TOTAL</td><td class="n">₹${b.rounded}</td></tr></table><hr>
       ${o.payment_status === "Paid" ? `<div class="c big">PAID${o.payment_method ? " · " + esc(o.payment_method) : ""}</div><hr>` : window.QR && upiId() ? `<div class="c">Scan to pay by UPI</div><div style="width:32mm;margin:2mm auto">${QR.svg(upiLink(o.total, o.order_code))}</div>` : ""}
-      <div class="c">Thank you for giving in to temptation.<br>Visit again!</div>
-      ${/^https?:\/\//i.test(s.instagram_url || "") ? `<div class="c"><b>Follow us on Instagram</b>${QR && QR.svg ? `<div class="instagram-qr">${QR.svg(s.instagram_url.trim(), "Instagram")}</div>` : ""}${esc(s.instagram_url.trim())}</div>` : ""}`;
+      <div class="c">Thank you for giving in to temptation.<br>Visit again!</div>${window.QR && String(s.instagram_url || "").trim() ? `<hr><div class="instagram-qr">${QR.svg(s.instagram_url.trim(), "Instagram")}</div><div class="c">Follow us on Instagram<br>${esc(s.instagram_url.trim())}</div>` : ""}`;
   }
   const p = $("#print"); p.className = "w" + width; p.innerHTML = h;
   document.body.classList.add("ticket");
@@ -1008,45 +1201,41 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const { act, id } = b.dataset;
   if (act === "closeDlg") b.closest("dialog").close();
-  else if (act === "home") location.href = "index.html";
-  else if (act === "copyCustomerLink") {
-    try { await navigator.clipboard.writeText($("#customerLink").href); toast("Customer link copied"); }
-    catch (x) { toast("Could not copy the link. Select and copy it above."); }
-  }
-  else if (act === "sound") { soundOn = !soundOn; store.set("bt_sound", soundOn); render(); if (soundOn) chime(); }
-  else if (act === "method") { method = method === "rawbt" ? "browser" : "rawbt"; store.set("bt_method", method); render(); if (method === "rawbt") toast("Install the RawBT app on this Android device and pair your printer in it."); }
-  else if (act === "width") { width = width === "80" ? "58" : "80"; store.set("bt_width", width); render(); }
   else if (!unlocked()) return;   // everything below is staff only
-  else if (act === "pinToggle") { pinOn = !pinOn; store.set("bt_pin", pinOn); setUnlocked(true); render(); }
   else if (act === "lock") { setUnlocked(false); render(); }
   else if (act === "signout") { try { await sb.auth.signOut(); } catch (x) {} setUnlocked(false); applySession(null); }
-  else if (act === "mode") {
-    deskMode = b.dataset.mode;
-    deskTab = deskMode === "updates" ? "queue" : deskMode === "sales" ? "salesSummary" : "";
-    settingsDirty = false;
+  else if (act === "mode") { mode = b.dataset.mode; settingsDirty = false; freshItem = ""; $("#orderSearch").value = ""; render(); scrollTo(0, 0); if (mode === "sales") loadHistory(); }
+  else if (act === "bell") { mode = "orders"; sub.orders = "New"; $("#orderSearch").value = ""; render(); scrollTo(0, 0); }
+  else if (act === "more") { openMore.has(id) ? openMore.delete(id) : openMore.add(id); render(); }
+  else if (act === "sub") { sub[mode] = b.dataset.sub; render(); }
+  else if (act === "set") {
+    const { k, v } = b.dataset;
+    if (k === "sound") { soundOn = v === "on"; store.set("bt_sound", soundOn); if (soundOn) chime(); }
+    if (k === "width") { width = v; store.set("bt_width", width); }
+    if (k === "method") { method = v; store.set("bt_method", method); if (v === "rawbt") toast("Install the RawBT app on this Android device and pair your printer in it."); }
+    if (k === "pin") { pinOn = v === "on"; store.set("bt_pin", pinOn); setUnlocked(true); }
     render();
-    if (deskMode === "sales") loadHistory();
   }
-  else if (act === "tab") {
-    deskTab = b.dataset.tab;
-    settingsDirty = false;
-    render();
-    if (deskMode === "sales" && ["complete", "cancelled"].includes(deskTab)) loadHistory();
+  else if (act === "copyLink") {
+    const input = $("#custLink");
+    try { await navigator.clipboard.writeText(input.value); toast("Link copied"); } catch (x) { input.select(); toast("Press and hold the link to copy it."); }
   }
-  else if (act === "salesStatus") {
-    deskMode = "sales";
-    deskTab = b.dataset.tab;
-    settingsDirty = false;
-    render();
-    loadHistory();
+  else if (act === "preview") {
+    const frame = $("#preview"); frame.hidden = !frame.hidden;
+    if (!frame.hidden) frame.src = "index.html?preview=1";
+    b.textContent = frame.hidden ? "Show preview" : "Hide preview";
   }
+  else if (act === "tableQr") $("#tableDlg").showModal();
+  else if (act === "catRename") await renameCategory(b.dataset.cat);
+  else if (act === "catDelete") await deleteCategory(b.dataset.cat);
+  else if (act === "walkCat") { walkCat = b.dataset.cat; renderWalk(); }
   else if (act === "status") {
     const to = b.dataset.to, o = S.orders.find(x => x.id === id);
     if (!o || (to === "Cancelled" && !confirm("Cancel order #" + o.order_code + "?"))) return;
     if (to !== "Cancelled" && mustPay(o)) return toast("Takeaway: take payment first.");
     if (to === "Completed" && o.payment_status === "Unpaid" && !confirm("Order #" + o.order_code + " is not marked paid. Complete it anyway?")) return;
     b.disabled = true;
-    if (!(await save(() => api().setStatus(id, to)))) b.disabled = false;
+    if (!(await save(() => api().setStatus(id, to), "#" + o.order_code + " → " + (to === "Completed" ? "Complete" : to)))) b.disabled = false;
   }
   else if (act === "delOrder") {
     const o = S.orders.find(x => x.id === id);
@@ -1076,7 +1265,7 @@ document.addEventListener("click", async e => {
     printTicket(o, act);
   }
   else if (act === "photoRemove") { photoState.removed = true; $("#itemForm").elements.photo.value = ""; showPhoto(""); }
-  else if (act === "walkin") { walk = {}; $("#walkForm").reset(); $("#walkErr").textContent = ""; $("#walkWhoLabel").textContent = "Table number"; renderWalk(); $("#walkDlg").showModal(); }
+  else if (act === "walkin") { walk = {}; walkCat = "All"; $("#walkForm").reset(); $("#walkErr").textContent = ""; $("#walkWhoLabel").textContent = "Table number"; renderWalk(); $("#walkDlg").showModal(); }
   else if (act === "walkQty") {
     const w = walk[id] || { qty: 0, note: "" };
     w.qty = Math.max(0, Math.min(50, w.qty + Number(b.dataset.d)));
@@ -1084,13 +1273,7 @@ document.addEventListener("click", async e => {
     renderWalk();
   }
   else if (act === "editItem") openItem(id);
-  else if (act === "avail") { const m = S.menu.find(x => x.id === id); if (m) { b.disabled = true; if (!(await save(async () => {
-    const saved = await api().saveItem({ id, is_available: !m.is_available });
-    const index = S.menu.findIndex(x => x.id === saved.id);
-    if (index < 0) S.menu.push(saved); else S.menu[index] = saved;
-    if (CLOUD) store.set("bt_cache", { menu: S.menu, settings: S.settings });
-    render();
-  }, m.name + (m.is_available ? " marked sold out" : " is back")))) b.disabled = false; } }
+  else if (act === "avail") { const m = S.menu.find(x => x.id === id); if (m) { b.disabled = true; if (!(await save(() => api().saveItem({ id, is_available: !m.is_available }), m.name + (m.is_available ? " marked sold out" : " is back")))) b.disabled = false; } }
   else if (act === "delItem") { const m = S.menu.find(x => x.id === id); if (m && confirm("Delete " + m.name + " from the menu?")) if (await save(() => api().deleteItem(id), "Item deleted")) dropPhoto(m.image_url); }
   else if (act === "reset") {
     const sure = CLOUD ? prompt("This permanently deletes ALL orders and your menu changes. Type RESET to continue.") === "RESET" : confirm("Delete all orders and restore the sample menu?");
@@ -1099,7 +1282,9 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("input", e => {
   const t = e.target;
-  if (t.id === "walkSearch") renderWalk();
+  if (t.id === "mSearch") renderManage();
+  else if (t.id === "orderSearch") renderCounter();
+  else if (t.id === "walkSearch") renderWalk();
   else if (t.dataset.wnote && walk[t.dataset.wnote]) walk[t.dataset.wnote].note = t.value;
 });
 document.addEventListener("change", e => {
@@ -1111,14 +1296,12 @@ document.addEventListener("change", e => {
 /* keep the counter screen awake, so orders are not missed */
 const stayAwake = () => { if (!document.hidden && navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); };
 document.addEventListener("visibilitychange", stayAwake); document.addEventListener("click", stayAwake, { once: true }); stayAwake();
-setInterval(() => $$("[data-since]").forEach(e => { e.textContent = elapsed(e.dataset.since); e.classList.toggle("late", Date.now() - new Date(e.dataset.since) > 10 * 60e3); }), 1000);
+$("#orderSearch").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+setInterval(() => { if (!document.hidden) tick(); }, 10000);
 setInterval(() => { if (unlocked() && S.orders.some(o => o.status === "New" && !mustPay(o))) chime(); }, 20000);   // keep ringing until accepted
 
 render();
 start();
-if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  navigator.serviceWorker.register("./sw.js").catch(error => console.error("Service worker registration failed:", error));
-}
 </script>
 </body>
 </html>

@@ -1,30 +1,30 @@
 {
-  "name": "Beyond Temptation Cafe",
+  "id": "./index.html",
+  "name": "Beyond Temptation",
   "short_name": "BT Cafe",
-  "description": "Cafe ordering and counter management.",
+  "description": "Order from Beyond Temptation cafe",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fbf5ea",
   "theme_color": "#2b1a12",
+  "lang": "en-IN",
   "icons": [
     {
-      "src": "./cafe.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "./cafe-192.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
-      "src": "./cafe-512.png",
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     }
   ]
 }

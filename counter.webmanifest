@@ -1,0 +1,30 @@
+{
+  "id": "./counter.html",
+  "name": "BT Counter",
+  "short_name": "BT Counter",
+  "description": "Beyond Temptation staff counter",
+  "start_url": "./counter.html",
+  "scope": "./counter.html",
+  "display": "standalone",
+  "background_color": "#fbf5ea",
+  "theme_color": "#fbf5ea",
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "counter-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "counter-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "counter-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

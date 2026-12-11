@@ -2,14 +2,15 @@
 <html lang="en-IN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Beyond Temptation — Cafe</title>
-<meta name="theme-color" content="#2b1a12">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="cafe.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="cafe-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BT Cafe">
+<script src="pwa.js"></script>
+<meta name="theme-color" content="#2b1a12">
 <script src="config.js"></script>
 <script src="qr.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
@@ -148,6 +149,26 @@ body.lock{overflow:hidden}
   .hero{padding:44px 0}
   section{padding:32px 0}
 }
+/* ---------- phone comfort ---------- */
+button,.btn,input,select{min-height:44px}
+button{min-width:44px;touch-action:manipulation}
+.btn{display:inline-flex;align-items:center;justify-content:center}
+.qty button{width:44px;height:44px}
+.drawer{transition:transform .22s,visibility .22s}
+.tabs button{flex-shrink:0}
+.drawer .body,dialog{overscroll-behavior:contain}
+html:has(.drawer.open,dialog[open]){overflow:hidden}
+@media (max-width:760px), (max-width:950px) and (max-height:500px){
+  body{font-size:16px}
+  .wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .nav{padding-top:env(safe-area-inset-top)}
+  .item p,small,.badge,.err,.notice,label,.diet{font-size:.875rem}
+  .fab{right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom))}
+  .drawer{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0}
+  footer{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+  footer a{display:inline-block;padding:10px 0}
+  dialog{width:100%;max-width:100%;max-height:92dvh;margin:auto 0 0;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+}
 @page{margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important}
@@ -223,6 +244,7 @@ body.lock{overflow:hidden}
 
   <footer><div class="wrap row">
     <span>© <span id="year"></span> <span data-cafe>Beyond Temptation</span></span>
+    <button type="button" class="link" data-install hidden>Install app</button>
     <a href="counter.html">Staff Counter</a>
   </div></footer>
 
@@ -254,7 +276,7 @@ body.lock{overflow:hidden}
 
 <div id="toast" role="status" hidden></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" crossorigin="anonymous"></script>
 <script>
 "use strict";
 if (typeof SUPABASE_URL === "undefined") { document.body.innerHTML = "<p style='padding:24px'>config.js is missing or has a typo. Upload it next to this page and check the quotes and commas.</p>"; throw new Error("config.js not loaded"); }
@@ -375,8 +397,9 @@ async function refresh() {
       q(sb.from("cafe_settings").select("*").eq("id", 1))
     ]);
     S.menu = menu.map(m => ({ ...m, price: Number(m.price) }));
-    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), upi_id: set[0].upi_id || "" };
+    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), upi_id: set[0].upi_id || "", categories: Array.isArray(set[0].categories) ? set[0].categories : [] };
     S.hasUpi = "upi_id" in (set[0] || {});
+    S.hasCats = "categories" in (set[0] || {});
     S.loaded = S.online = true;
     store.set("bt_cache", { menu: S.menu, settings: S.settings });
     render();
@@ -430,7 +453,10 @@ let cart = (() => { const c = store.get("bt_cart", []); return Array.isArray(c) 
 /* ---------- rendering ---------- */
 const DIET = { veg: "Veg", egg: "Contains Egg", nonveg: "Non-Veg" };
 const diet = d => `<span class="diet ${esc(d)}"><i></i>${DIET[d] || "Veg"}</span>`;
-const categories = () => [...new Set([...CATS, ...S.menu.map(m => m.category)])];
+const categories = () => {
+  const saved = (S.settings.categories || []).filter(Boolean);
+  return [...new Set([...(saved.length ? saved : CATS), ...S.menu.map(m => m.category)])];
+};
 const cartDetail = () => cart.map(l => ({ ...S.menu.find(m => m.id === l.id), ...l })).filter(l => l.name);
 const stale = () => CLOUD && !S.online;
 
@@ -495,7 +521,8 @@ function renderHome() {
   note.hidden = CLOUD && !stale();
   note.textContent = !CLOUD ? "Test mode: orders placed here do not reach the cafe yet. Please order at the counter."
     : "We can't reach the kitchen right now, so online ordering is paused. Please order at the counter.";
-  paint($("#tabs"), ["All", ...categories()].map((c, i) => `<button id="cat${i}" data-act="cat" data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join("").replace("<button", `<button class="veg" id="vegBtn" data-act="veg" aria-pressed="${vegOnly}">🟢 Veg only</button><button`));
+  paint($("#tabs"), ["All", ...categories().filter(c => list.some(m => m.category === c))].map((c, i) => `<button id="cat${i}" data-act="cat" data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join("").replace("<button", `<button class="veg" id="vegBtn" data-act="veg" aria-pressed="${vegOnly}">🟢 Veg only</button><button`));
+  if (cat !== "All" && S.loaded && !list.some(m => m.category === cat)) { cat = "All"; return renderHome(); }
   const term = search.trim().toLowerCase();
   const shown = list.filter(m => (cat === "All" || m.category === cat) && (!vegOnly || m.dietary === "veg") && (m.name + " " + m.description).toLowerCase().includes(term));
   const inCart = id => cart.find(l => l.id === id)?.qty || 0;
@@ -554,6 +581,7 @@ $("#checkout").addEventListener("submit", async e => {
   e.preventDefault();
   if (sending) return;
   const f = e.target.elements, err = $("#cartErr");
+  if (new URLSearchParams(location.search).has("preview")) { err.textContent = "This is a preview. Orders are switched off here."; return; }
   const type = f.type.value, w = f.who.value.trim(), phone = f.phone.value.trim(), lines = cartDetail();
   err.textContent = !lines.length ? "Your cart is empty." : lines.some(l => !l.is_available) ? "Remove the sold-out item first." : checkFields(type, w, phone);
   if (err.textContent) return;
@@ -639,9 +667,6 @@ $("#year").textContent = new Date().getFullYear();
 addEventListener("storage", checkStatus);
 render();
 start().then(checkStatus);
-if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  navigator.serviceWorker.register("./sw.js").catch(error => console.error("Service worker registration failed:", error));
-}
 </script>
 </body>
 </html>
