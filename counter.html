@@ -119,7 +119,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--terra);box-shadow:0 0
 dialog[open]{animation:pop .2s ease-out}
 @keyframes rise{from{opacity:0;margin-bottom:-10px}}
 @keyframes pop{from{opacity:0;transform:translateY(14px)}}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
 .stats .card{padding:10px 14px}
 .stats b{display:block;font:700 1.5rem Fraunces,Georgia,serif}
 .stats small{color:var(--mute);font-weight:600}
@@ -132,19 +132,33 @@ dialog[open]{animation:pop .2s ease-out}
 .actions button:first-child{flex:1 1 100%;padding:.75rem}
 .actions .primary,.actions .dark{font-size:1rem}
 @media (max-width:860px){.board{grid-template-columns:1fr}}
-.counter-actions{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:16px 0}
-.counter-actions .tabs{flex:1;min-width:0}
-.counter-actions button{min-height:44px}
-.counter-actions .primary{white-space:nowrap}
+#desk{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.counter-nav{position:fixed;inset:auto 0 0;z-index:15;background:rgba(255,253,248,.97);border-top:1px solid var(--line);box-shadow:0 -6px 24px #2b1a1218;padding:8px 16px calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(12px)}
+.counter-nav-inner{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.counter-nav .counter-modes{flex:1;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:0}
+.counter-nav .counter-modes button{min-height:46px;flex:0 0 auto}
+.counter-nav .counter-walkin{min-height:48px;white-space:nowrap}
 .counter-subtabs{margin:0 0 12px}
 .counter-subtabs button,.mrow button{min-height:40px}
 .counter-modes button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sales-link{margin-top:8px;padding:.25rem .4rem;min-height:34px}
 .settings-stack{display:grid;gap:16px;margin-bottom:32px}
 .settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:10px 0}
 .settings-row:last-child{border-bottom:0}
 .settings-row button{min-width:135px}
 .customer-link{overflow-wrap:anywhere}
 #print .instagram-qr{display:block;width:26mm;height:26mm;margin:5px auto 2px}
+@media (max-width:700px){
+  #desk{padding-bottom:calc(154px + env(safe-area-inset-bottom))}
+  .counter-nav-inner{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .counter-nav .counter-modes{width:100%;gap:4px}
+  .counter-nav .counter-modes button{padding:.45rem .7rem;font-size:.84rem}
+  .counter-nav .counter-walkin{width:100%}
+  #toast{bottom:calc(162px + env(safe-area-inset-bottom))}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats .card{padding:10px}
+  .stats b{font-size:1.3rem}
+}
 @page{margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important}
@@ -195,10 +209,6 @@ dialog[open]{animation:pop .2s ease-out}
     </div>
 
     <main id="desk" hidden>
-      <div class="counter-actions">
-        <div class="tabs counter-modes" id="deskTabs" aria-label="Counter sections"></div>
-        <button class="primary" data-act="walkin">+ NEW WALK IN ORDER</button>
-      </div>
       <div class="tabs counter-subtabs" id="subTabs" aria-label="Section views"></div>
       <div id="salesView" hidden><div class="stats" id="stats"></div></div>
       <div id="ordersView"><div id="orders" style="margin-bottom:40px"></div></div>
@@ -252,6 +262,12 @@ dialog[open]{animation:pop .2s ease-out}
           <div id="qrOut" class="qrgrid"></div>
         </div>
       </div>
+      <nav class="counter-nav" aria-label="Counter navigation">
+        <div class="counter-nav-inner">
+          <div class="tabs counter-modes" id="deskTabs" aria-label="Counter sections"></div>
+          <button class="primary counter-walkin" data-act="walkin">+ NEW WALK IN ORDER</button>
+        </div>
+      </nav>
     </main>
   </div>
 </div>
@@ -683,14 +699,19 @@ function renderManage() {
 }
 
 function renderSales() {
-  const today = S.orders.filter(o => o.status !== "Cancelled" && new Date(o.created_at).toDateString() === new Date().toDateString());
+  const todayOrders = S.orders.filter(o => new Date(o.created_at).toDateString() === new Date().toDateString());
+  const today = todayOrders.filter(o => o.status !== "Cancelled");
   const waiting = S.orders.filter(o => ["New", "Preparing", "Ready"].includes(o.status));
   const total = Math.round(today.reduce((sum, o) => sum + paise(o.total), 0) / 100).toLocaleString("en-IN");
-  paint($("#stats"), [
+  const stats = [
     ["Orders Today", today.length],
     ["Sale's Today", "₹" + total],
-    ["Waiting Now", waiting.length]
-  ].map(([label, value]) => `<article class="card"><small>${label}</small><b>${value}</b></article>`).join(""));
+    ["Waiting Now", waiting.length],
+    ["Complete Today", todayOrders.filter(o => o.status === "Completed").length, "complete"],
+    ["Cancelled Today", todayOrders.filter(o => o.status === "Cancelled").length, "cancelled"]
+  ];
+  paint($("#stats"), stats.map(([label, value, tab]) => `<article class="card"><small>${label}</small><b>${value}</b>
+    ${tab ? `<button class="link sales-link" data-act="salesStatus" data-tab="${tab}">View in C.C.</button>` : ""}</article>`).join(""));
 }
 
 function renderSettings() {
@@ -1011,6 +1032,13 @@ document.addEventListener("click", async e => {
     settingsDirty = false;
     render();
     if (deskMode === "cc") loadHistory();
+  }
+  else if (act === "salesStatus") {
+    deskMode = "cc";
+    deskTab = b.dataset.tab;
+    settingsDirty = false;
+    render();
+    loadHistory();
   }
   else if (act === "status") {
     const to = b.dataset.to, o = S.orders.find(x => x.id === id);
