@@ -170,6 +170,11 @@ html:has(.drawer.open,dialog[open]){overflow:hidden}
   dialog{width:100%;max-width:100%;max-height:92dvh;margin:auto 0 0;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 }
 .tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{border-radius:999px;font-size:.78rem;font-weight:700;padding:2px 9px;background:#fde6d2;color:#8f3a12}
+.item.has-photo{display:grid;grid-template-columns:88px 1fr;column-gap:12px;row-gap:4px;align-items:start}
+.item.has-photo>:not(.photo){grid-column:2;min-width:0}
+.item.has-photo .photo{grid-column:1;grid-row:1/span 5;width:88px;height:88px;aspect-ratio:1;margin:0;border-radius:12px}
+.item.has-photo .row{margin-top:4px}
+.item.has-photo .qty,.item.has-photo .add{min-width:96px}
 @page{margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important}
@@ -527,7 +532,7 @@ function renderHome() {
   const term = search.trim().toLowerCase();
   const shown = list.filter(m => (cat === "All" || m.category === cat) && (!vegOnly || m.dietary === "veg") && (m.name + " " + m.description).toLowerCase().includes(term));
   const inCart = id => cart.find(l => l.id === id)?.qty || 0;
-  paint($("#items"), shown.map(m => `<article class="card item${inCart(m.id) ? " in" : ""}">
+  paint($("#items"), shown.map(m => `<article class="card item${photo(m.image_url) ? " has-photo" : ""}${inCart(m.id) ? " in" : ""}">
       ${photo(m.image_url) ? `<img class="photo" src="${esc(photo(m.image_url))}" alt="${esc(m.name)}" loading="lazy" decoding="sync">` : ""}
       ${diet(m.dietary)}${(m.badges || []).length ? `<div class="tags">${m.badges.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}<h3>${esc(m.name)}</h3><p>${esc(m.description)}</p>
       <div class="row"><span class="price">${money(m.price)}</span>

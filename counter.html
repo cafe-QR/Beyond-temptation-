@@ -343,6 +343,48 @@ progress{width:100%;height:6px;accent-color:var(--terra);margin-top:6px}
 .htable{width:100%;border-collapse:collapse}
 .htable th,.htable td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
 .htable .n{text-align:right;font-variant-numeric:tabular-nums}
+/* ---------- walk-in order sheet ---------- */
+#walkDlg{padding:0;overflow:hidden}
+#walkDlg[open]{display:flex;flex-direction:column}
+.walkForm{display:flex;flex-direction:column;flex:1;min-height:0}
+@media (min-width:761px) and (min-height:501px){#walkDlg[open]{height:min(780px,92dvh)}}
+.wHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 6px 16px}
+.wHead h3{margin:0;font-size:1.35rem}
+.wHead button{width:44px;height:44px;padding:0;border-radius:50%}
+.wTop{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:4px 16px 10px}
+.wTop .choice button{min-width:0;padding-inline:.8rem}
+.wTop input[name=who]{min-height:48px;font-size:1.05rem;font-weight:600}
+.wFind{padding:0 16px}
+.wFind .chips{padding:8px 0 6px}
+.wItems{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 16px;border-top:1px solid var(--line)}
+.wrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;min-height:64px}
+.wname{flex:1;min-width:0}
+.wname b{display:block;font-weight:600;overflow-wrap:anywhere}
+.wname span{color:var(--mute);font-weight:600}
+.wrow.on .wname b{color:var(--terra)}
+.wrow input{flex:1 0 100%}
+.wAdd{min-width:92px;border-radius:999px;border-color:var(--terra);color:var(--terra)}
+.wnoteBtn{flex:1 0 100%;text-align:left;min-height:32px;color:var(--mute)}
+.wNote{padding:0 16px;border-top:1px solid var(--line)}
+.wNote summary{min-height:48px;display:flex;align-items:center;cursor:pointer;color:var(--mute);font-weight:600}
+.wNote input{margin-bottom:10px}
+.wErr{padding:0 16px;margin:2px 0}
+.wFoot{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--cream)}
+.wFoot .primary{width:100%;min-height:56px;font-size:1.05rem;border-radius:16px}
+
+/* dish card: small photo beside the text, same look on the menu and in the editor preview */
+.preview .card.has-photo{display:grid;grid-template-columns:88px 1fr;column-gap:12px;row-gap:4px;align-items:start}
+.preview .card.has-photo>:not(.photo):not(.ph){grid-column:2}
+.preview .has-photo .photo,.preview .has-photo .ph{grid-column:1;grid-row:1/span 5;width:88px;height:88px;aspect-ratio:1;margin:0;border-radius:12px;font-size:1.8rem}
+.preview{max-width:360px}
+.wnoteBtn,:root[data-theme=dark] .wnoteBtn{background:transparent;border:0;justify-content:flex-start}
+@media (max-height:500px){
+  .wHead{padding-block:calc(4px + env(safe-area-inset-top)) 2px}.wHead h3{font-size:1.1rem}.wHead button{width:40px;height:40px;min-height:40px}
+  .wTop{padding-bottom:4px}.wTop input[name=who]{min-height:44px}
+  .wFind .chips{display:none}.wFind{padding-bottom:6px}
+  .wNote{display:none}
+  .wFoot{padding-block:6px calc(6px + env(safe-area-inset-bottom))}.wFoot .primary{min-height:48px}
+}
 @page{margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important}
@@ -510,17 +552,22 @@ progress{width:100%;height:6px;accent-color:var(--terra);margin-top:6px}
   </form>
 </dialog>
 
-<dialog id="walkDlg">
-  <form id="walkForm" novalidate>
-    <h3>New walk-in order</h3>
-    <label>Order type</label><select name="type"><option value="dine-in">Dine-In</option><option value="takeaway">Takeaway</option></select>
-    <label id="walkWhoLabel">Table number</label><input name="who" maxlength="40" autocomplete="off">
-    <input id="walkSearch" type="search" placeholder="Find an item…" aria-label="Find an item" style="margin-top:12px">
-    <div class="chips" id="walkCats"></div>
-    <div id="walkItems" style="max-height:38vh;overflow:auto"></div>
-    <label>Order note</label><input name="note" maxlength="200">
-    <p class="err" id="walkErr" role="alert"></p>
-    <div class="row foot"><button type="button" data-act="closeDlg">Cancel</button><button class="primary" id="walkBtn">Send to kitchen</button></div>
+<dialog id="walkDlg" aria-labelledby="walkTitle">
+  <form id="walkForm" class="walkForm" novalidate>
+    <header class="wHead"><h3 id="walkTitle">New walk-in order</h3><button type="button" data-act="closeDlg" aria-label="Close">✕</button></header>
+    <div class="wTop">
+      <input type="hidden" name="type" value="dine-in">
+      <span class="choice" role="group" aria-label="Order type"><button type="button" id="wt-dine-in" data-act="walkType" data-v="dine-in" aria-pressed="true">Dine-In</button><button type="button" id="wt-takeaway" data-act="walkType" data-v="takeaway" aria-pressed="false">Takeaway</button></span>
+      <input name="who" id="walkWho" maxlength="40" autocomplete="off" placeholder="Table no." aria-label="Table number" enterkeyhint="next">
+    </div>
+    <div class="wFind">
+      <input id="walkSearch" type="search" placeholder="Find an item…" aria-label="Find an item" enterkeyhint="search" autocomplete="off">
+      <div class="chips" id="walkCats"></div>
+    </div>
+    <div id="walkItems" class="wItems"></div>
+    <details class="wNote"><summary>Add a note for the whole order</summary><input name="note" maxlength="200" aria-label="Order note" autocomplete="off"></details>
+    <p class="err wErr" id="walkErr" role="alert"></p>
+    <div class="wFoot"><button class="primary" id="walkBtn">Send to kitchen</button></div>
   </form>
 </dialog>
 
@@ -1090,12 +1137,15 @@ function renderWalk() {
   paint($("#walkCats"), ["All", ...cats].map((c, i) => `<button type="button" id="wc-${i}" data-act="walkCat" data-cat="${esc(c)}" aria-pressed="${c === walkCat}">${esc(c)}</button>`).join(""));
   const list = S.menu.filter(m => m.is_available && (walkCat === "All" || term || m.category === walkCat) && m.name.toLowerCase().includes(term));
   const t = totals(S.menu.filter(m => m.is_available && walk[m.id]).map(m => ({ price: m.price, qty: walk[m.id].qty })), S.settings.gst_percent);
-  paint($("#walkItems"), list.map(m => { const w = walk[m.id], id = esc(m.id); return `<div class="mrow">
-    <div class="grow">${esc(m.name)} · ${money(m.price)}</div>
-    <span class="qty"><button type="button" id="wd-${id}" data-act="walkQty" data-id="${id}" data-d="-1" aria-label="Remove one ${esc(m.name)}">−</button><b>${w ? w.qty : 0}</b>
-    <button type="button" id="wi-${id}" data-act="walkQty" data-id="${id}" data-d="1" aria-label="Add one ${esc(m.name)}">+</button></span>
-    ${w ? `<input id="wn-${id}" data-wnote="${id}" value="${esc(w.note)}" maxlength="120" placeholder="Prep note" aria-label="Prep note">` : ""}</div>`; }).join(""));
-  $("#walkBtn").textContent = "Send to kitchen · " + money(t.total);
+  paint($("#walkItems"), list.map(m => { const w = walk[m.id], id = esc(m.id); return `<div class="wrow${w ? " on" : ""}">
+    <div class="wname"><b>${esc(m.name)}</b><span>${money(m.price).replace(".00", "")}</span></div>
+    ${w ? `<span class="qty"><button type="button" id="wd-${id}" data-act="walkQty" data-id="${id}" data-d="-1" aria-label="Remove one ${esc(m.name)}">−</button><b>${w.qty}</b>
+      <button type="button" id="wi-${id}" data-act="walkQty" data-id="${id}" data-d="1" aria-label="Add one ${esc(m.name)}">+</button></span>`
+      : `<button type="button" class="wAdd" id="wi-${id}" data-act="walkQty" data-id="${id}" data-d="1" aria-label="Add ${esc(m.name)}">+ Add</button>`}
+    ${w ? (w.note || w.open ? `<input id="wn-${id}" data-wnote="${id}" value="${esc(w.note)}" maxlength="120" placeholder="Note for kitchen, e.g. less sugar" aria-label="Note for ${esc(m.name)}">`
+      : `<button type="button" class="link wnoteBtn" id="wo-${id}" data-act="walkNote" data-id="${id}">+ Add a note</button>`) : ""}</div>`; }).join("") || `<p style="text-align:center;padding:24px;color:var(--mute)">No item matches.</p>`);
+  const count = Object.values(walk).reduce((a, w) => a + w.qty, 0);
+  $("#walkBtn").textContent = count ? `Send to kitchen · ${count} item${count === 1 ? "" : "s"} · ₹${rupees(t.total)}` : "Send to kitchen";
 }
 
 /* ---------- ordering ---------- */
@@ -1224,7 +1274,7 @@ function renderPreview() {
   const cat = f.category.value === "__new__" ? f.newcat.value.trim() : f.category.value;
   const price = Number(f.price.value), tags = $$("#tagPick input:checked").map(i => i.value);
   const name = f.name.value.trim() || "Dish name", off = !f.is_available.checked;
-  paint($("#dishPreview"), `<article class="card item${off ? " gone" : ""}">
+  paint($("#dishPreview"), `<article class="card item has-photo${off ? " gone" : ""}">
     ${photoState.url ? `<img class="photo" src="${esc(photoState.url)}" alt="">` : `<div class="ph" aria-hidden="true">☕</div>`}
     ${diet(f.dietary.value)}${tags.length ? `<div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
     <h4>${esc(name)}</h4><p>${esc(f.description.value.trim() || "A short description appears here.")}</p>
@@ -1492,7 +1542,9 @@ document.addEventListener("click", async e => {
     printTicket(o, act);
   }
   else if (act === "photoRemove") { photoState.removed = true; photoState.blob = null; $("#photoMsg").textContent = ""; showPhoto(""); }
-  else if (act === "walkin") { walk = {}; walkCat = "All"; $("#walkForm").reset(); $("#walkErr").textContent = ""; $("#walkWhoLabel").textContent = "Table number"; renderWalk(); $("#walkDlg").showModal(); }
+  else if (act === "walkin") { walk = {}; walkCat = "All"; $("#walkForm").reset(); $("#walkErr").textContent = ""; $("#walkSearch").value = ""; $("#walkDlg .wNote").open = false; setWalkType("dine-in"); renderWalk(); $("#walkDlg").showModal(); $("#walkItems").scrollTop = 0; }
+  else if (act === "walkType") { setWalkType(b.dataset.v); $("#walkWho").focus(); }
+  else if (act === "walkNote") { if (walk[id]) { walk[id].open = true; renderWalk(); document.getElementById("wn-" + id)?.focus(); } }
   else if (act === "walkQty") {
     const w = walk[id] || { qty: 0, note: "" };
     w.qty = Math.max(0, Math.min(50, w.qty + Number(b.dataset.d)));
@@ -1514,12 +1566,13 @@ document.addEventListener("input", e => {
   else if (t.id === "walkSearch") renderWalk();
   else if (t.dataset.wnote && walk[t.dataset.wnote]) walk[t.dataset.wnote].note = t.value;
 });
-document.addEventListener("change", e => {
-  if (e.target.name !== "type") return;
-  const dine = e.target.value === "dine-in";
-  $("#walkWhoLabel").textContent = dine ? "Table number" : "Customer name";
-  e.target.form.elements.who.value = "";
-});
+function setWalkType(v) {
+  const f = $("#walkForm").elements, dine = v === "dine-in";
+  if (f.type.value !== v) f.who.value = "";
+  f.type.value = v;
+  $$("#walkForm [data-act=walkType]").forEach(b => pressed(b, b.dataset.v === v));
+  f.who.placeholder = dine ? "Table no." : "Customer name"; f.who.setAttribute("aria-label", dine ? "Table number" : "Customer name");
+}
 /* keep the counter screen awake, so orders are not missed */
 const stayAwake = () => { if (!document.hidden && navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); };
 document.addEventListener("visibilitychange", stayAwake); document.addEventListener("click", stayAwake, { once: true }); stayAwake();
