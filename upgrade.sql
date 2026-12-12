@@ -54,3 +54,37 @@ as $$ select payment_status from public.orders where id = p_id $$;
 grant execute on function public.order_status(uuid), public.order_paid(uuid) to anon, authenticated;
 
 notify pgrst, 'reload schema';
+
+-- ---- Audit fixes (phase 1) ----
+-- Dish tags such as Bestseller / Spicy.
+alter table public.menu_items add column if not exists badges text[] not null default '{}';
+
+-- Speed: the counter filters orders by status and date all day long.
+create index if not exists orders_status_created_idx on public.orders (status, created_at desc);
+create index if not exists orders_created_idx        on public.orders (created_at desc);
+create index if not exists menu_sort_idx             on public.menu_items (sort_order, created_at);
+
+-- Sensible limits (NOT VALID: old rows are not re-checked, every new row is).
+alter table public.menu_items drop constraint if exists menu_limits_chk;
+alter table public.menu_items add  constraint menu_limits_chk
+  check (char_length(category) between 1 and 40 and char_length(description) <= 200 and price <= 100000
+         and (image_url = '' or image_url like 'https://%') and cardinality(badges) <= 6) not valid;
+
+-- Staff can change an order's progress and payment, but not rewrite its items or totals.
+revoke update on public.orders from authenticated;
+grant update (status, payment_status, payment_method, paid_at) on public.orders to authenticated;
+
+-- Stops a script from flooding the kitchen with fake orders through the public order function.
+create or replace function public.limit_order_rate() returns trigger
+language plpgsql security definer set search_path = public
+as $$
+begin
+  if (select count(*) from public.orders where created_at > now() - interval '1 minute') >= 20 then
+    raise exception 'Too many orders at once. Please try again in a minute.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists order_rate on public.orders;
+create trigger order_rate before insert on public.orders for each row execute function public.limit_order_rate();
+
+notify pgrst, 'reload schema';

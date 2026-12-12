@@ -169,6 +169,7 @@ html:has(.drawer.open,dialog[open]){overflow:hidden}
   footer a{display:inline-block;padding:10px 0}
   dialog{width:100%;max-width:100%;max-height:92dvh;margin:auto 0 0;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 }
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{border-radius:999px;font-size:.78rem;font-weight:700;padding:2px 9px;background:#fde6d2;color:#8f3a12}
 @page{margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important}
@@ -528,7 +529,7 @@ function renderHome() {
   const inCart = id => cart.find(l => l.id === id)?.qty || 0;
   paint($("#items"), shown.map(m => `<article class="card item${inCart(m.id) ? " in" : ""}">
       ${photo(m.image_url) ? `<img class="photo" src="${esc(photo(m.image_url))}" alt="${esc(m.name)}" loading="lazy" decoding="sync">` : ""}
-      ${diet(m.dietary)}<h3>${esc(m.name)}</h3><p>${esc(m.description)}</p>
+      ${diet(m.dietary)}${(m.badges || []).length ? `<div class="tags">${m.badges.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}<h3>${esc(m.name)}</h3><p>${esc(m.description)}</p>
       <div class="row"><span class="price">${money(m.price)}</span>
       ${inCart(m.id) && m.is_available && !stale() ? stepper(m.id, inCart(m.id), "m") : `<button class="add" id="add-${esc(m.id)}" data-act="add" data-id="${esc(m.id)}" ${m.is_available && !stale() ? "" : "disabled"}>${m.is_available ? "Add +" : "Sold out"}</button>`}</div>
     </article>`).join("") || `<p>${!S.loaded && !stale() ? "Loading the menu…" : "No items match. Try another word or category."}</p>`);

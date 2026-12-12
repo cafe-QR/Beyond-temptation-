@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>BT Counter</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("bt_theme")=='"light"'?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#fbf5ea">
+<meta name="theme-color" content="#17120f">
 <link rel="manifest" href="counter.webmanifest">
 <link rel="icon" href="counter-192.png">
 <link rel="apple-touch-icon" href="counter-180.png">
@@ -271,6 +272,64 @@ dialog{overscroll-behavior:contain}
   #desk{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
   #walkItems{max-height:none!important}
 }
+/* ---------- dark theme (default) ---------- */
+html,body{overflow-x:clip}
+:root[data-theme=dark]{color-scheme:dark;--ink:#f4eadd;--cream:#15100d;--card:#201915;--line:#3b2f27;--terra:#c8562c;--gold:#e0ae45;--mute:#b9a899;--green:#52c98a;--red:#ff8f82}
+:root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea{background:#120d0b;border-color:var(--line)}
+:root[data-theme=dark] .nav{background:#0e0a08;color:var(--ink)}
+:root[data-theme=dark] .nav button{color:var(--ink);border-color:#4a3b31}
+:root[data-theme=dark] .nav .bar button[aria-pressed=true]{background:var(--ink);color:#15100d;border-color:var(--ink)}
+:root[data-theme=dark] .dark{background:var(--ink);border-color:var(--ink);color:#15100d}
+:root[data-theme=dark] .tabs button[aria-pressed=true],:root[data-theme=dark] .chips button[aria-pressed=true],:root[data-theme=dark] .choice button[aria-pressed=true]{background:var(--terra);border-color:var(--terra);color:#fff}
+:root[data-theme=dark] .choice,:root[data-theme=dark] .col,:root[data-theme=dark] .photo,:root[data-theme=dark] .ph{background:#2b221c}
+:root[data-theme=dark] .order.New{background:#2a1c15}
+:root[data-theme=dark] .mrow.fresh{background:#3a2e12}
+:root[data-theme=dark] .note{background:#4a3a10;color:#ffe9a8;border-color:#e0ae45}
+:root[data-theme=dark] .danger{border-color:#6b3a34}
+:root[data-theme=dark] .chip{background:#4a2a1a;color:#ffc9a3}
+:root[data-theme=dark] .chip.Preparing{background:#22344f;color:#bcd2f5}
+:root[data-theme=dark] .chip.Ready{background:#173a28;color:#9be6bc}
+:root[data-theme=dark] .chip.Completed,:root[data-theme=dark] .chip.Cancelled{background:#33291f;color:var(--ink)}
+:root[data-theme=dark] .summary .b{color:#8db4f2}
+:root[data-theme=dark] .payrow .badge.off{color:#ff9b8f}:root[data-theme=dark] .payrow .badge.cloud{color:#7fe0a6}
+:root[data-theme=dark] #toast{background:var(--ink);color:#15100d}
+:root[data-theme=dark] .qrcard,:root[data-theme=dark] .qrbox svg{background:#fff;color:#000}
+:root[data-theme=dark] .subtabs button[aria-pressed=false],:root[data-theme=dark] button{background-color:var(--card)}
+:root[data-theme=dark] .primary,:root[data-theme=dark] .go,:root[data-theme=dark] .nav .bar button.walk{background-color:var(--terra)}
+:root[data-theme=dark] .subtabs button[aria-pressed=true]{background-color:var(--terra)}
+:root[data-theme=dark] .nav .bar button[aria-pressed=true]{background-color:var(--ink)}
+:root[data-theme=dark] .tag:has(input:checked){background:var(--terra);border-color:var(--terra);color:#fff}
+@media (max-width:760px), (max-width:950px) and (max-height:500px){
+  :root[data-theme=dark] .nav .bar button,:root[data-theme=dark] .nav .bar button.walk{background-color:transparent}
+  :root[data-theme=dark] .nav .bar button[aria-pressed=true]{background-color:transparent;color:var(--terra)}
+  :root[data-theme=dark] .walk .short{background-color:var(--card);color:var(--ink)}
+}
+.brand svg.i{flex:none;aspect-ratio:1;overflow:visible}
+#themeBtn{padding:0;width:44px;height:44px;font-size:1.1rem}
+
+/* ---------- item editor with live preview ---------- */
+#itemDlg{overflow:auto}
+.preview{max-width:300px;margin:6px auto 12px;pointer-events:none}
+.preview .card{padding:16px;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.preview .photo,.preview .ph{display:block;width:calc(100% + 32px);margin:-16px -16px 6px;aspect-ratio:4/3;object-fit:cover}
+.ph{display:grid;place-items:center;background:#f0e3cd;color:var(--mute);font-size:2.4rem}
+.preview h4{font:700 1.1rem Fraunces,Georgia,serif;margin:0}
+.preview p{margin:0;color:var(--mute);font-size:.9rem}
+.preview .row{margin-top:4px}
+.preview .add{border:1px solid var(--terra);color:var(--terra);border-radius:999px;padding:.4rem 1rem;font-weight:600}
+.preview .gone{opacity:.55}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span,.tag{display:inline-flex;align-items:center;border-radius:999px;font-size:.78rem;font-weight:700;padding:2px 9px;background:#fde6d2;color:#8f3a12}
+:root[data-theme=dark] .tags span{background:#4a2a1a;color:#ffc9a3}
+.tagpick{display:flex;flex-wrap:wrap;gap:8px}
+.tagpick .tag{position:relative;min-height:44px;padding:0 14px;font-size:.9rem;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;margin:0}
+.tagpick .tag input{position:absolute;opacity:0;width:1px!important;height:1px!important;min-height:0}
+.tagpick .tag:has(input:checked){background:var(--terra);border-color:var(--terra);color:#fff}
+.tagpick .tag:has(input:focus-visible){outline:3px solid var(--gold)}
+.photoRow{display:flex;flex-wrap:wrap;gap:8px}
+.photoRow .btn,.photoRow button{flex:1 1 140px;border-radius:12px}
+.hint{margin:6px 0 0;font-size:.875rem;color:var(--mute);min-height:1.3em}
+progress{width:100%;height:6px;accent-color:var(--terra);margin-top:6px}
 @page{margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important}
@@ -302,9 +361,10 @@ dialog{overscroll-behavior:contain}
 <div id="counter">
   <nav class="nav">
     <div class="wrap">
-      <span class="brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3M3 22h16"/></svg><span id="brandName">Staff Counter</span></span>
+      <span class="brand"><svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3M3 22h16"/></svg><span id="brandName">Staff Counter</span></span>
       <span id="badge" class="badge" role="status"></span>
       <button class="bell" data-act="bell" id="bellBtn" data-staff aria-label="Show new orders"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg></button>
+      <button id="themeBtn" data-act="theme" data-staff aria-label="Switch dark or light theme">🌓</button>
       <button data-act="lock" id="lockBtn" data-staff>Lock</button>
     </div>
     <div class="wrap bar" id="bar" data-staff></div>
@@ -356,6 +416,7 @@ dialog{overscroll-behavior:contain}
       <div id="settingView" class="cols" style="margin:14px 0 24px" hidden>
         <div class="card">
           <h3>This device</h3>
+          <div class="setrow"><b>Theme</b><span class="choice"><button data-act="set" data-k="theme" data-v="dark">Dark</button><button data-act="set" data-k="theme" data-v="light">Light</button></span></div>
           <div class="setrow"><b>Chime</b><span class="choice"><button data-act="set" data-k="sound" data-v="on">On</button><button data-act="set" data-k="sound" data-v="off">Off</button></span></div>
           <div class="setrow"><b>Paper Size</b><span class="choice"><button data-act="set" data-k="width" data-v="58">58mm</button><button data-act="set" data-k="width" data-v="80">80mm</button></span></div>
           <div class="setrow"><b>Print Via</b><span class="choice"><button data-act="set" data-k="method" data-v="browser">Browser</button><button data-act="set" data-k="method" data-v="rawbt">RawBT</button></span></div>
@@ -408,14 +469,22 @@ dialog{overscroll-behavior:contain}
 <dialog id="itemDlg">
   <form id="itemForm" novalidate>
     <h3 id="itemTitle"></h3>
-    <label>Name</label><input name="name" required maxlength="80">
+    <div class="preview" id="dishPreview" aria-label="How customers will see this dish"></div>
+    <label>Photo</label>
+    <div class="photoRow">
+      <label class="btn" for="photoCam">📷 Take photo</label><input id="photoCam" name="photoCam" type="file" accept="image/*" capture="environment" hidden>
+      <label class="btn" for="photoLib">🖼 Choose photo</label><input id="photoLib" name="photoLib" type="file" accept="image/*" hidden>
+      <button type="button" id="photoRemove" data-act="photoRemove" hidden>Remove photo</button>
+    </div>
+    <progress id="photoBar" hidden aria-label="Preparing photo"></progress>
+    <p class="hint" id="photoMsg" role="status"></p>
+    <label>Name</label><input name="name" required maxlength="80" autocomplete="off" enterkeyhint="next">
     <label>Category</label><select name="category"></select>
     <input name="newcat" maxlength="40" placeholder="Name of the new category" aria-label="Name of the new category" style="margin-top:8px" hidden>
-    <label>Price (₹)</label><input name="price" type="number" min="1" max="100000" step="0.01" required>
-    <label>Photo</label><input name="photo" type="file" accept="image/*">
-    <img id="photoPreview" alt="" style="width:140px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin-top:8px" hidden>
-    <p style="margin:4px 0"><button type="button" id="photoRemove" data-act="photoRemove" hidden>Remove photo</button></p>
+    <label>Price (₹)</label><input name="price" type="number" inputmode="decimal" min="1" max="100000" step="0.01" required>
     <label>Description</label><textarea name="description" maxlength="200" rows="2"></textarea>
+    <label>Tags</label>
+    <div class="tagpick" id="tagPick"><label class="tag"><input type="checkbox" name="badge" value="Bestseller">Bestseller</label><label class="tag"><input type="checkbox" name="badge" value="Chef&#39;s Special">Chef&#39;s Special</label><label class="tag"><input type="checkbox" name="badge" value="Spicy">Spicy</label><label class="tag"><input type="checkbox" name="badge" value="Freshly Made">Freshly Made</label></div>
     <label>Dietary tag</label><select name="dietary"><option value="veg">Veg</option><option value="egg">Contains Egg</option><option value="nonveg">Non-Veg</option></select>
     <label><input name="is_available" type="checkbox" style="width:auto"> Available to order</label>
     <p class="err" id="itemErr" role="alert"></p>
@@ -609,6 +678,7 @@ async function load() {
       q(sb.from("cafe_settings").select("*").eq("id", 1))
     ]);
     S.menu = menu.map(m => ({ ...m, price: Number(m.price) }));
+    if (menu.length) S.hasBadges = "badges" in menu[0];
     if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), upi_id: set[0].upi_id || "", categories: Array.isArray(set[0].categories) ? set[0].categories : [] };
     S.hasUpi = "upi_id" in (set[0] || {});
     S.hasCats = "categories" in (set[0] || {});
@@ -696,6 +766,11 @@ let walk = {};   // id -> {qty, note}
 let method = store.get("bt_method", "browser") === "rawbt" ? "rawbt" : "browser";
 let width = store.get("bt_width", "80") === "58" ? "58" : "80";
 let soundOn = store.get("bt_sound", true) === true;
+let theme = store.get("bt_theme", "dark") === "light" ? "light" : "dark";
+function setTheme(t) {
+  theme = t; store.set("bt_theme", t); document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = t === "dark" ? "#17120f" : "#fbf5ea";
+}
 let pinOn = store.get("bt_pin", !CLOUD) === true;
 let pinOpen = (() => { try { return sessionStorage.getItem("bt_unlocked") === "1"; } catch (e) { return false; } })();
 const setUnlocked = v => { pinOpen = v; try { sessionStorage.setItem("bt_unlocked", v ? "1" : "0"); } catch (e) {} };
@@ -874,7 +949,7 @@ function renderManage() {
 }
 
 function renderSettings() {
-  const now = { sound: soundOn ? "on" : "off", width, method, pin: pinOn ? "on" : "off" };
+  const now = { theme, sound: soundOn ? "on" : "off", width, method, pin: pinOn ? "on" : "off" };
   $$("[data-act=set]").forEach(b => pressed(b, now[b.dataset.k] === b.dataset.v));
   $("#custLink").value = new URL("index.html", location.href).href.split(/[?#]/)[0];
   if (!settingsDirty) { const f = $("#settingsForm"); Object.keys(SEED_SETTINGS).forEach(k => f.elements[k].value = S.settings[k] ?? ""); }
@@ -958,7 +1033,7 @@ $("#walkForm").addEventListener("submit", async e => {
 });
 
 /* ---------- staff forms ---------- */
-const needsUpgrade = m => /upi_id|image_url|categories|payment_|bucket not found|permission denied for table orders/i.test(m) ? "run upgrade.sql in Supabase first." : m;
+const needsUpgrade = m => /upi_id|image_url|badges|categories|payment_|bucket not found|permission denied for table orders/i.test(m) ? "run upgrade.sql in Supabase first." : m;
 async function save(fn, ok) {
   try { await fn(); await refresh(); if (ok) toast(ok); return true; }
   catch (e) { toast("Not saved: " + needsUpgrade(e.message)); return false; }
@@ -988,19 +1063,44 @@ $("#settingsForm").addEventListener("submit", async e => {
   if (!s.cafe_name || !/^https?:\/\//i.test(s.instagram_url) || !(s.gst_percent >= 0 && s.gst_percent <= 28)) return toast("Check the name, https:// link and GST (0–28).");
   if (await save(() => api().saveSettings(s), "Settings saved")) { settingsDirty = false; render(); }
 });
-/* ---------- item photos: shrunk on this device (640x480) before upload, to save data ---------- */
-let photoState = { old: "", removed: false };
-function showPhoto(url) { const img = $("#photoPreview"); img.hidden = $("#photoRemove").hidden = !photo(url); if (photo(url)) img.src = url; else img.removeAttribute("src"); }
+/* ---------- item photos: shrunk on this device (800x600 JPEG, under 300 KB) as soon as they are chosen ---------- */
+const BADGE_LIST = ["Bestseller", "Chef's Special", "Spicy", "Freshly Made"];
+let photoState = { old: "", removed: false, blob: null, url: "", busy: false };
+const kb = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB";
+function showPhoto(url) { photoState.url = photo(url) ? url : ""; $("#photoRemove").hidden = !photoState.url; renderPreview(); }
 async function shrink(file) {
-  const url = URL.createObjectURL(file);
+  if (file.size > 30 * 1048576) throw new Error("That photo is over 30 MB. Pick a smaller one.");
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch (e) {
+    const url = URL.createObjectURL(file);
+    try { const img = new Image(); img.src = url; await img.decode(); bmp = img; bmp.width = img.naturalWidth; bmp.height = img.naturalHeight; }
+    catch (x) { throw new Error("That file is not a photo this browser can open. Try a JPG or PNG."); }
+    finally { URL.revokeObjectURL(url); }
+  }
+  const W = 800, H = 600, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const k = Math.max(W / bmp.width, H / bmp.height), w = bmp.width * k, h = bmp.height * k;
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = "high"; g.drawImage(bmp, (W - w) / 2, (H - h) / 2, w, h);
+  if (bmp.close) bmp.close();
+  let blob;
+  for (const quality of [.82, .72, .6, .5]) {
+    blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", quality));
+    if (!blob) throw new Error("Could not read the photo");
+    if (blob.size <= 300 * 1024) break;
+  }
+  return blob;
+}
+async function onPick(e) {
+  const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+  const msg = $("#photoMsg"), bar = $("#photoBar");
+  photoState.busy = true; photoState.removed = false; bar.hidden = false; msg.textContent = "Preparing photo (" + kb(file.size) + ")…";
   try {
-    const img = new Image(); img.src = url; await img.decode();
-    const c = document.createElement("canvas"); c.width = 640; c.height = 480;
-    const k = Math.max(640 / img.naturalWidth, 480 / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
-    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 640, 480); g.drawImage(img, (640 - w) / 2, (480 - h) / 2, w, h);
-    return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("Could not read the photo")), "image/jpeg", .75));
-  } catch (e) { throw new Error("That file is not a photo this browser can open. Try a JPG or PNG."); }
-  finally { URL.revokeObjectURL(url); }
+    const blob = await shrink(file);
+    photoState.blob = blob;
+    showPhoto(await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); }));
+    msg.textContent = "Photo ready · " + kb(file.size) + " → " + kb(blob.size);
+  } catch (x) { msg.textContent = x.message; }
+  finally { photoState.busy = false; bar.hidden = true; }
 }
 async function uploadPhoto(blob) {
   if (!CLOUD) return await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
@@ -1013,10 +1113,24 @@ async function dropPhoto(url) {   // best effort: a leftover file does no harm
   const name = String(url || "").split("/storage/v1/object/public/menu/")[1];
   if (CLOUD && name) try { await sb.storage.from("menu").remove([name]); } catch (e) {}
 }
-$("#itemForm").elements.photo.addEventListener("change", e => {
-  const file = e.target.files[0]; if (!file) return;
-  photoState.removed = false; const r = new FileReader(); r.onload = () => showPhoto(r.result); r.readAsDataURL(file);
-});
+$("#photoCam").addEventListener("change", onPick);
+$("#photoLib").addEventListener("change", onPick);
+
+/* what the customer will see, redrawn while typing */
+function renderPreview() {
+  const f = $("#itemForm").elements;
+  const cat = f.category.value === "__new__" ? f.newcat.value.trim() : f.category.value;
+  const price = Number(f.price.value), tags = $$("#tagPick input:checked").map(i => i.value);
+  const name = f.name.value.trim() || "Dish name", off = !f.is_available.checked;
+  paint($("#dishPreview"), `<article class="card item${off ? " gone" : ""}">
+    ${photoState.url ? `<img class="photo" src="${esc(photoState.url)}" alt="">` : `<div class="ph" aria-hidden="true">☕</div>`}
+    ${diet(f.dietary.value)}${tags.length ? `<div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+    <h4>${esc(name)}</h4><p>${esc(f.description.value.trim() || "A short description appears here.")}</p>
+    <div class="row"><span class="price">${price > 0 ? money(price) : "₹0.00"}</span><span class="add">${off ? "Sold out" : "Add +"}</span></div>
+    <small style="color:var(--mute)">${esc(cat || "No category yet")}</small></article>`);
+}
+$("#itemForm").addEventListener("input", renderPreview);
+$("#itemForm").addEventListener("change", renderPreview);
 
 function openItem(id) {
   const f = $("#itemForm"), m = S.menu.find(x => x.id === id);
@@ -1026,7 +1140,9 @@ function openItem(id) {
   f.elements.newcat.hidden = true; $("#itemErr").textContent = "";
   f.elements.is_available.checked = m ? m.is_available : true;
   if (m) ["name", "category", "price", "description", "dietary"].forEach(k => f.elements[k].value = m[k]);
-  photoState = { old: m?.image_url || "", removed: false };
+  $$("#tagPick input").forEach(i => i.checked = !!m && (m.badges || []).includes(i.value));
+  photoState = { old: m?.image_url || "", removed: false, blob: null, url: "", busy: false };
+  $("#photoMsg").textContent = ""; $("#photoBar").hidden = true;
   showPhoto(photoState.old);
   $("#itemDlg").showModal();
 }
@@ -1038,15 +1154,18 @@ $("#itemForm").addEventListener("submit", async e => {
   const isNew = f.category.value === "__new__", typed = isNew ? f.newcat.value.trim() : f.category.value;
   const category = categories().find(c => sameName(c, typed)) || typed;
   const item = { name: f.name.value.trim(), category, price: Math.round(Number(f.price.value) * 100) / 100, description: f.description.value.trim(), dietary: f.dietary.value, is_available: f.is_available.checked };
+  if (S.hasBadges !== false) item.badges = $$("#tagPick input:checked").map(i => i.value);
   err.textContent = !item.name ? "Enter the item name." : !(item.price > 0 && item.price <= 100000) ? "Enter a price between ₹1 and ₹1,00,000." : !item.category ? "Enter the category name." : "";
+  if (!err.textContent && photoState.busy) err.textContent = "Wait a moment: the photo is still being prepared.";
   if (err.textContent) return;
   if (form.dataset.id) item.id = form.dataset.id;
   const btn = form.querySelector(".primary"); if (btn.disabled) return; btn.disabled = true; btn.textContent = "Saving…";
-  const file = f.photo.files[0], before = photoState.old;
+  const blob = photoState.blob, before = photoState.old;
   let uploaded = "", photoProblem = "";
   try {
-    if (file) {   // a photo problem must never stop the item itself from being saved
-      try { item.image_url = uploaded = await uploadPhoto(await shrink(file)); }
+    if (blob) {   // a photo problem must never stop the item itself from being saved
+      $("#photoMsg").textContent = "Uploading photo…"; $("#photoBar").hidden = false;
+      try { item.image_url = uploaded = await uploadPhoto(blob); }
       catch (x) { photoProblem = needsUpgrade(x.message); }
     } else if (photoState.removed) item.image_url = "";
     const id = await api().saveItem(item);
@@ -1060,7 +1179,7 @@ $("#itemForm").addEventListener("submit", async e => {
   } catch (x) {
     if (uploaded) dropPhoto(uploaded);
     err.textContent = "Not saved: " + needsUpgrade(x.message);
-  } finally { btn.disabled = false; btn.textContent = "Save item"; }
+  } finally { btn.disabled = false; btn.textContent = "Save item"; $("#photoBar").hidden = true; }
 });
 
 /* ---------- RawBT (Android): plain ESC/POS text sent to the RawBT app ---------- */
@@ -1205,11 +1324,13 @@ document.addEventListener("click", async e => {
   else if (act === "lock") { setUnlocked(false); render(); }
   else if (act === "signout") { try { await sb.auth.signOut(); } catch (x) {} setUnlocked(false); applySession(null); }
   else if (act === "mode") { mode = b.dataset.mode; settingsDirty = false; freshItem = ""; $("#orderSearch").value = ""; render(); scrollTo(0, 0); if (mode === "sales") loadHistory(); }
+  else if (act === "theme") setTheme(theme === "dark" ? "light" : "dark");
   else if (act === "bell") { mode = "orders"; sub.orders = "New"; $("#orderSearch").value = ""; render(); scrollTo(0, 0); }
   else if (act === "more") { openMore.has(id) ? openMore.delete(id) : openMore.add(id); render(); }
   else if (act === "sub") { sub[mode] = b.dataset.sub; render(); }
   else if (act === "set") {
     const { k, v } = b.dataset;
+    if (k === "theme") setTheme(v);
     if (k === "sound") { soundOn = v === "on"; store.set("bt_sound", soundOn); if (soundOn) chime(); }
     if (k === "width") { width = v; store.set("bt_width", width); }
     if (k === "method") { method = v; store.set("bt_method", method); if (v === "rawbt") toast("Install the RawBT app on this Android device and pair your printer in it."); }
@@ -1264,7 +1385,7 @@ document.addEventListener("click", async e => {
     if (act === "kot" && o.status === "New" && mustPay(o)) return toast("Takeaway: take payment before sending it to the kitchen.");
     printTicket(o, act);
   }
-  else if (act === "photoRemove") { photoState.removed = true; $("#itemForm").elements.photo.value = ""; showPhoto(""); }
+  else if (act === "photoRemove") { photoState.removed = true; photoState.blob = null; $("#photoMsg").textContent = ""; showPhoto(""); }
   else if (act === "walkin") { walk = {}; walkCat = "All"; $("#walkForm").reset(); $("#walkErr").textContent = ""; $("#walkWhoLabel").textContent = "Table number"; renderWalk(); $("#walkDlg").showModal(); }
   else if (act === "walkQty") {
     const w = walk[id] || { qty: 0, note: "" };
