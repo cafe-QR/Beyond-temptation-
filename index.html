@@ -139,7 +139,7 @@ body.lock{overflow:hidden}
 .seg input:focus-visible+span{outline:3px solid var(--gold)}
 #placeBtn{padding:.9rem;font-size:1.05rem}
 .track{margin-top:16px;border-left:6px solid var(--terra)}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;font-size:.75rem;font-weight:600;color:var(--mute);text-align:center}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px;font-size:.7rem;font-weight:600;color:var(--mute);text-align:center}
 .steps span{border-top:5px solid var(--line);padding-top:6px;border-radius:3px}
 .steps span.on{border-color:var(--green);color:var(--ink)}
 @media (max-width:600px){
@@ -370,6 +370,8 @@ const LocalAPI = {
   async placeOrder(p) {
     return writeDB(d => {
       const old = d.orders.find(o => o.id === p.p_id); if (old) return old;
+      if (d.settings.ordering_open === false) throw new Error("Online ordering is paused right now. Please order at the counter");
+      if ((d.blocked || []).some(b => b.device_id === p.p_device)) throw new Error("Ordering is not available from this device. Please ask our staff");
       const lines = p.p_items.map(l => {
         const m = d.menu.find(x => x.id === l.id && x.is_available);
         if (!m) throw new Error("An item in your cart is no longer available");
@@ -377,7 +379,7 @@ const LocalAPI = {
       });
       const t = totals(lines, d.settings.gst_percent);
       const o = { id: p.p_id, order_code: "BT-" + d.seq++, order_type: p.p_type, table_or_customer: p.p_who, phone: p.p_phone, items_json: lines, order_note: p.p_note,
-        subtotal: t.sub, gst_percent: d.settings.gst_percent, gst_amount: t.gst, total: t.total, status: "New", payment_status: "Unpaid", payment_method: "", created_at: new Date().toISOString() };
+        subtotal: t.sub, gst_percent: d.settings.gst_percent, gst_amount: t.gst, total: t.total, status: "Pending", device_id: p.p_device || "", payment_status: "Unpaid", payment_method: "", created_at: new Date().toISOString() };
       d.orders.unshift(o); d.orders = d.orders.slice(0, 300); return o;
     });
   }
@@ -403,7 +405,7 @@ async function refresh() {
       q(sb.from("cafe_settings").select("*").eq("id", 1))
     ]);
     S.menu = menu.map(m => ({ ...m, price: Number(m.price) }));
-    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), upi_id: set[0].upi_id || "", categories: Array.isArray(set[0].categories) ? set[0].categories : [] };
+    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), ordering_open: set[0].ordering_open !== false, upi_id: set[0].upi_id || "", categories: Array.isArray(set[0].categories) ? set[0].categories : [] };
     S.hasUpi = "upi_id" in (set[0] || {});
     S.hasCats = "categories" in (set[0] || {});
     S.loaded = S.online = true;
@@ -469,18 +471,21 @@ const stale = () => CLOUD && !S.online;
 function render() { document.title = S.settings.cafe_name + " — Cafe"; renderHome(); }
 
 /* ---------- live status of the customer's last order ---------- */
-const STEPS = ["New", "Preparing", "Ready", "Completed"], STEP_TEXT = ["Received", "Preparing", "Ready", "Served"];
+const STEPS = ["Pending", "New", "Preparing", "Ready", "Completed"], STEP_TEXT = ["Sent", "Accepted", "Preparing", "Ready", "Served"];
+const closed = () => CLOUD && S.settings.ordering_open === false || !CLOUD && readDB().settings.ordering_open === false;
+const deviceId = () => { let d = store.get("bt_dev", ""); if (typeof d !== "string" || d.length < 8) { d = uuid(); store.set("bt_dev", d); } return d; };
 function renderTrack() {
   const o = store.get("bt_last", null), el = $("#track");
   el.hidden = !o || Date.now() - o.at > 4 * 3600e3;
   if (el.hidden) return;
   const i = STEPS.indexOf(o.status);
-  const paid = o.paid === "Paid", waiting = o.type === "takeaway" && !paid && o.status === "New";
+  const paid = o.paid === "Paid", waiting = o.type === "takeaway" && !paid && (o.status === "New" || o.status === "Pending");
+  const holdNote = o.status === "Pending" ? `<p class="notice" style="margin:10px 0 0">Sent. Waiting for the cafe to accept your order. Please keep this page open.</p>` : "";
   const payNote = o.status === "Cancelled" ? "" : paid ? `<p style="margin:8px 0 0;color:var(--green)"><b>✓ Payment received</b></p>`
     : waiting ? `<p class="notice" style="margin:10px 0 0">Waiting for payment. Your takeaway order starts once staff confirm it.</p>` : "";
-  paint(el, `<div class="row"><b>Order #${esc(o.code)}${o.status === "Cancelled" ? " was cancelled. Please ask our staff." : o.status === "Ready" ? " is ready!" : ""}</b>
+  paint(el, `<div class="row"><b>Order #${esc(o.code)}${o.status === "Cancelled" ? " was not accepted. Please ask our staff." : o.status === "Ready" ? " is ready!" : ""}</b>
     <span>${upiOn() && o.total && !paid && o.status !== "Cancelled" ? `<button class="primary" id="trackPay" data-act="pay">Pay ₹${rupees(o.total)} by UPI</button> ` : ""}<button class="link" id="trackX" data-act="dismiss">Dismiss</button></span></div>` +
-    (i < 0 ? "" : `<div class="steps">${STEP_TEXT.map((t, n) => `<span class="${n <= i ? "on" : ""}">${t}</span>`).join("")}</div>`) + payNote);
+    (i < 0 ? "" : `<div class="steps">${STEP_TEXT.map((t, n) => `<span class="${n <= i ? "on" : ""}">${t}</span>`).join("")}</div>`) + holdNote + payNote);
 }
 async function checkStatus() {
   const o = store.get("bt_last", null);
@@ -496,6 +501,8 @@ async function checkStatus() {
   if (next.status === now.status && next.paid === now.paid) return;
   store.set("bt_last", next); renderTrack();
   if (next.paid === "Paid" && now.paid !== "Paid") toast("Payment received for #" + now.code);
+  if (next.status === "New" && now.status === "Pending") toast("Your order #" + now.code + " was accepted.");
+  if (next.status === "Cancelled" && now.status === "Pending") toast("Your order #" + now.code + " was not accepted. Please ask our staff.");
   if (next.status === "Ready" && now.status !== "Ready") { toast("Your order #" + now.code + " is ready!"); try { navigator.vibrate([200, 100, 200]); } catch (e) {} }
 }
 setInterval(checkStatus, 8000);
@@ -524,8 +531,9 @@ function renderHome() {
   if (S.loaded) { const n = cart.filter(l => S.menu.some(m => m.id === l.id)); if (n.length !== cart.length) { cart = n; store.set("bt_cart", cart); } }
   const list = S.menu.length || !stale() ? S.menu : SEED_MENU;
   const note = $("#menuNote");
-  note.hidden = CLOUD && !stale();
+  note.hidden = CLOUD && !stale() && !closed();
   note.textContent = !CLOUD ? "Test mode: orders placed here do not reach the cafe yet. Please order at the counter."
+    : closed() && !stale() ? "Online ordering is paused right now. Please order at the counter."
     : "We can't reach the kitchen right now, so online ordering is paused. Please order at the counter.";
   paint($("#tabs"), ["All", ...categories().filter(c => list.some(m => m.category === c))].map((c, i) => `<button id="cat${i}" data-act="cat" data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join("").replace("<button", `<button class="veg" id="vegBtn" data-act="veg" aria-pressed="${vegOnly}">🟢 Veg only</button><button`));
   if (cat !== "All" && S.loaded && !list.some(m => m.category === cat)) { cat = "All"; return renderHome(); }
@@ -558,7 +566,7 @@ function renderCart() {
   $("#totals").innerHTML = `<div><span>Subtotal</span><span>${money(t.sub)}</span></div>
     <div><span>GST (${S.settings.gst_percent}%)</span><span>${money(t.gst)}</span></div>
     <div class="grand"><span>Grand Total</span><span>${money(t.total)}</span></div>`;
-  $("#placeBtn").disabled = !lines.length || stale() || sending;
+  $("#placeBtn").disabled = !lines.length || stale() || closed() || sending;
   const takeaway = $("#checkout").elements.type.value === "takeaway";
   $("#payRule").hidden = !takeaway;
   $("#placeBtn").textContent = sending ? "Sending…" : takeaway ? "Place order & pay" : "Place order";
@@ -568,7 +576,7 @@ function renderCart() {
 let sending = false;
 const pending = {};   // reuse the same id when retrying an identical order, so it is never duplicated
 async function submitOrder(slot, type, whoText, phone, note, items) {
-  const body = { p_type: type, p_who: whoText, p_phone: phone, p_note: note, p_items: items };
+  const body = { p_type: type, p_who: whoText, p_phone: phone, p_note: note, p_items: items, p_device: deviceId() };
   const sig = JSON.stringify(body);
   if (!pending[slot] || pending[slot].sig !== sig) pending[slot] = { sig, id: uuid() };
   const id = pending[slot].id;
@@ -591,6 +599,7 @@ $("#checkout").addEventListener("submit", async e => {
   const type = f.type.value, w = f.who.value.trim(), phone = f.phone.value.trim(), lines = cartDetail();
   err.textContent = !lines.length ? "Your cart is empty." : lines.some(l => !l.is_available) ? "Remove the sold-out item first." : checkFields(type, w, phone);
   if (err.textContent) return;
+  if (closed()) { err.textContent = "Online ordering is paused right now. Please order at the counter."; return; }
   if (stale() || (CLOUD && !sb)) { err.textContent = "Not sent: we can't reach the kitchen. Please order at the counter."; return; }
   sending = true; renderCart();
   try {
@@ -600,14 +609,14 @@ $("#checkout").addEventListener("submit", async e => {
     store.set("bt_me", { type, who: w, phone });
     store.set("bt_last", { id: o.id, code: o.order_code, status: o.status, total: o.total, type: o.order_type, at: Date.now() });
     render();
-    $("#doneDlg").innerHTML = `<h2>${o.order_type === "takeaway" ? "Now pay to confirm" : "Order placed"}</h2><p style="font-size:2rem;margin:0"><b>#${esc(o.order_code)}</b></p>
+    $("#doneDlg").innerHTML = `<h2>${o.order_type === "takeaway" ? "Now pay to confirm" : "Order sent"}</h2><p style="font-size:2rem;margin:0"><b>#${esc(o.order_code)}</b></p>
       <p>${o.order_type === "dine-in" ? "Dine-In · Table " : "Takeaway · "}${esc(o.table_or_customer)}</p>
       <ul>${o.items_json.map(l => `<li>${l.qty} × ${esc(l.name)}${l.note ? ` <i>(${esc(l.note)})</i>` : ""}</li>`).join("")}</ul>
       <div class="totals"><div><span>Subtotal</span><span>${money(o.subtotal)}</span></div><div><span>GST (${Number(o.gst_percent)}%)</span><span>${money(o.gst_amount)}</span></div>
       <div class="grand"><span>Grand Total</span><span>${money(o.total)}</span></div></div>
       ${CLOUD ? "" : `<p class="notice">Demo mode: this order is saved on this device only.</p>`}
       ${payBlock(o.total, o.order_code, o.order_type)}
-      <p>Follow its progress at the top of this page.</p><p><button class="primary" data-act="closeDlg">Done</button></p>`;
+      <p>The cafe will accept it shortly. Follow its progress at the top of this page.</p><p><button class="primary" data-act="closeDlg">Done</button></p>`;
     $("#doneDlg").showModal();
   } catch (x) { err.textContent = "Order not confirmed: " + x.message + ". Try again or tell our staff."; refresh(); }
   finally { sending = false; renderCart(); }

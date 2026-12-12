@@ -188,6 +188,10 @@ svg.i{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;st
 .card.order.New{border-left-color:var(--terra)}.card.order.Preparing{border-left-color:#35588f}.card.order.Ready{border-left-color:var(--green)}.card.order.Completed,.card.order.Cancelled{border-left-color:#aaa}
 .otop{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:.875rem;font-weight:700;background:#fde6d2;color:#8f3a12}
+.chip.Pending{background:#ffe9a8;color:#6b4a00}.card.order.Pending{border-left-color:#e0a21a}.card.order.Pending .amt{color:#8a5d00}
+.pendbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0 0}.pendbar button{min-height:40px;font-size:.9rem;padding:.3rem .8rem}
+.pendbar .on{border-color:var(--green);color:var(--green)}.pendbar .off{background:#b3261e;border-color:#b3261e;color:#fff}
+.ofoot .rej{min-height:44px}
 .chip.Preparing{background:#dfe8f7;color:#27457a}.chip.Ready{background:#d6f2df;color:#135c31}.chip.Completed,.chip.Cancelled{background:#eee;color:var(--ink)}
 .omid{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mute);margin-top:2px}
 .omid span{display:inline-flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
@@ -287,6 +291,7 @@ html,body{overflow-x:clip}
 :root[data-theme=dark] .note{background:#4a3a10;color:#ffe9a8;border-color:#e0ae45}
 :root[data-theme=dark] .danger{border-color:#6b3a34}
 :root[data-theme=dark] .chip{background:#4a2a1a;color:#ffc9a3}
+:root[data-theme=dark] .chip.Pending{background:#4a3a0e;color:#ffe08a}
 :root[data-theme=dark] .chip.Preparing{background:#22344f;color:#bcd2f5}
 :root[data-theme=dark] .chip.Ready{background:#173a28;color:#9be6bc}
 :root[data-theme=dark] .chip.Completed,:root[data-theme=dark] .chip.Cancelled{background:#33291f;color:var(--ink)}
@@ -455,7 +460,7 @@ progress{width:100%;height:6px;accent-color:var(--terra);margin-top:6px}
         <div class="chips" id="hUnit" role="group" aria-label="Group by"></div>
         <div id="hBody" aria-live="polite"></div>
       </div>
-      <div id="ordersView"><div id="orders" style="margin:8px 0 40px"></div></div>
+      <div id="ordersView"><div class="pendbar" id="pendBar" hidden></div><div id="orders" style="margin:8px 0 40px"></div></div>
 
       <div id="editView" class="cols" style="margin:14px 0 40px" hidden>
         <div class="card">
@@ -482,6 +487,14 @@ progress{width:100%;height:6px;accent-color:var(--terra);margin-top:6px}
           <div class="setrow"><b>Print Via</b><span class="choice"><button data-act="set" data-k="method" data-v="browser">Browser</button><button data-act="set" data-k="method" data-v="rawbt">RawBT</button></span></div>
           <div class="setrow"><b>PIN Lock</b><span class="choice"><button data-act="set" data-k="pin" data-v="on">On</button><button data-act="set" data-k="pin" data-v="off">Off</button></span></div>
           <p class="row"><button data-install hidden>Install app</button><button data-act="signout" id="outBtn">Sign out</button></p>
+        </div>
+
+        <div class="card">
+          <h3>Customer Ordering</h3>
+          <div class="setrow"><b>Accept orders</b><span class="choice"><button data-act="set" data-k="ordering" data-v="on">On</button><button data-act="set" data-k="ordering" data-v="off">Paused</button></span></div>
+          <p class="hint">New customer orders wait under "Approve" until you accept them. Pause stops all customer ordering at once.</p>
+          <h3 style="margin-top:14px">Blocked devices</h3>
+          <div id="blockedList"></div>
         </div>
 
         <div class="card">
@@ -663,6 +676,8 @@ const LocalAPI = {
   async placeOrder(p) {
     return writeDB(d => {
       const old = d.orders.find(o => o.id === p.p_id); if (old) return old;
+      const staffMade = p.p_device === undefined;
+      if (!staffMade && d.settings.ordering_open === false) throw new Error("Online ordering is paused right now. Please order at the counter");
       const lines = p.p_items.map(l => {
         const m = d.menu.find(x => x.id === l.id && x.is_available);
         if (!m) throw new Error("An item in your cart is no longer available");
@@ -670,27 +685,31 @@ const LocalAPI = {
       });
       const t = totals(lines, d.settings.gst_percent);
       const o = { id: p.p_id, order_code: "BT-" + d.seq++, order_type: p.p_type, table_or_customer: p.p_who, phone: p.p_phone, items_json: lines, order_note: p.p_note,
-        subtotal: t.sub, gst_percent: d.settings.gst_percent, gst_amount: t.gst, total: t.total, status: "New", payment_status: "Unpaid", payment_method: "", created_at: new Date().toISOString() };
+        subtotal: t.sub, gst_percent: d.settings.gst_percent, gst_amount: t.gst, total: t.total, status: staffMade ? "New" : "Pending", device_id: p.p_device || "", payment_status: "Unpaid", payment_method: "", created_at: new Date().toISOString() };
       d.orders.unshift(o); d.orders = d.orders.slice(0, 300); return o;
     });
   },
   async setPayment(id, status, method) { writeDB(d => { const o = d.orders.find(x => x.id === id); if (o) { o.payment_status = status; o.payment_method = method; } }); },
   async deleteOrder(id) { writeDB(d => d.orders = d.orders.filter(o => o.id !== id)); },
   async setStatus(id, status) { writeDB(d => { const o = d.orders.find(x => x.id === id); if (o) o.status = status; }); },
+  async bulkStatus(ids, status) { writeDB(d => d.orders.forEach(o => { if (ids.includes(o.id)) o.status = status; })); },
+  async blockDevice(device_id, reason) { writeDB(d => { d.blocked = (d.blocked || []).filter(b => b.device_id !== device_id).concat({ device_id, reason, created_at: new Date().toISOString() }); }); },
+  async unblockDevice(device_id) { writeDB(d => d.blocked = (d.blocked || []).filter(b => b.device_id !== device_id)); },
+  async listBlocked() { return readDB().blocked || []; },
   async saveItem(item) { return writeDB(d => { const i = d.menu.findIndex(m => m.id === item.id); if (i >= 0) { d.menu[i] = { ...d.menu[i], ...item }; return item.id; } const id = uuid(); d.menu.push({ ...item, id, sort_order: Math.max(0, ...d.menu.map(m => m.sort_order)) + 1 }); return id; }); },
   async deleteItem(id) { writeDB(d => d.menu = d.menu.filter(m => m.id !== id)); },
   async saveSettings(s) { writeDB(d => d.settings = { ...d.settings, ...s }); },
   async renameCategory(from, to) { writeDB(d => d.menu.forEach(m => { if (m.category === from) m.category = to; })); },
   async salesHistory(from, to, unit) {
     const m = new Map();
-    readDB().orders.filter(o => o.status !== "Cancelled" && new Date(o.created_at) >= from && new Date(o.created_at) < to).forEach(o => {
+    readDB().orders.filter(o => o.status !== "Cancelled" && o.status !== "Pending" && new Date(o.created_at) >= from && new Date(o.created_at) < to).forEach(o => {
       const k = ymd(trunc(new Date(o.created_at), unit)), r = m.get(k) || { period: k, orders: 0, sales: 0 }; r.orders++; r.sales += Number(o.total); m.set(k, r);
     });
     return [...m.values()];
   },
   async topItems(from, to) {
     const m = new Map();
-    readDB().orders.filter(o => o.status !== "Cancelled" && new Date(o.created_at) >= from && new Date(o.created_at) < to).forEach(o => o.items_json.forEach(l => { const r = m.get(l.name) || { name: l.name, qty: 0, sales: 0 }; r.qty += l.qty; r.sales += l.qty * l.price; m.set(l.name, r); }));
+    readDB().orders.filter(o => o.status !== "Cancelled" && o.status !== "Pending" && new Date(o.created_at) >= from && new Date(o.created_at) < to).forEach(o => o.items_json.forEach(l => { const r = m.get(l.name) || { name: l.name, qty: 0, sales: 0 }; r.qty += l.qty; r.sales += l.qty * l.price; m.set(l.name, r); }));
     return [...m.values()].sort((a, b) => b.sales - a.sales).slice(0, 5);
   },
   async reset() { writeDB(d => { d.menu = structuredClone(SEED_MENU); d.settings = { ...SEED_SETTINGS }; d.orders = []; d.seq = 101; }); }
@@ -707,6 +726,14 @@ const CloudAPI = {
     staffRows(await q(sb.from("orders").update({ status }).eq("id", id).select()));
     history = history.map(o => o.id === id ? { ...o, status } : o);
   },
+  async bulkStatus(ids, status) {
+    if (!ids.length) return;
+    staffRows(await q(sb.from("orders").update({ status }).in("id", ids).select()));
+    history = history.map(o => ids.includes(o.id) ? { ...o, status } : o);
+  },
+  async blockDevice(device_id, reason) { await q(sb.from("blocked_devices").upsert({ device_id, reason }, { onConflict: "device_id" })); },
+  async unblockDevice(device_id) { await q(sb.from("blocked_devices").delete().eq("device_id", device_id)); },
+  async listBlocked() { return q(sb.from("blocked_devices").select("*").order("created_at", { ascending: false })); },
   async setPayment(id, status, method) {
     const change = { payment_status: status, payment_method: method, paid_at: status === "Paid" ? new Date().toISOString() : null };
     staffRows(await q(sb.from("orders").update(change).eq("id", id).select()));
@@ -758,14 +785,14 @@ async function load() {
     ]);
     S.menu = menu.map(m => ({ ...m, price: Number(m.price) }));
     if (menu.length) S.hasBadges = "badges" in menu[0];
-    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), upi_id: set[0].upi_id || "", categories: Array.isArray(set[0].categories) ? set[0].categories : [] };
+    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), ordering_open: set[0].ordering_open !== false, upi_id: set[0].upi_id || "", categories: Array.isArray(set[0].categories) ? set[0].categories : [] };
     S.hasUpi = "upi_id" in (set[0] || {});
     S.hasCats = "categories" in (set[0] || {});
     S.loaded = S.online = true;
     store.set("bt_cache", { menu: S.menu, settings: S.settings });
     if (S.staff) {
       const [open, recent] = await Promise.all([
-        q(sb.from("orders").select("*").in("status", ["New", "Preparing", "Ready"]).order("created_at", { ascending: false })),
+        q(sb.from("orders").select("*").in("status", ["Pending", "New", "Preparing", "Ready"]).order("created_at", { ascending: false })),
         q(sb.from("orders").select("*").gte("created_at", new Date(new Date().setHours(0, 0, 0, 0)).toISOString()).order("created_at", { ascending: false }).limit(1000))
       ]);
       if (S.staff) setOrders([...new Map([...history, ...recent, ...open].map(o => [o.id, o])).values()]);
@@ -775,7 +802,7 @@ async function load() {
 
 function setOrders(list) {
   list = [...list].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  const fresh = known ? list.filter(o => !known.has(o.id) && o.status === "New") : [];
+  const fresh = known ? list.filter(o => !known.has(o.id) && (o.status === "Pending" || o.status === "New")) : [];
   known = new Set([...(known || []), ...list.map(o => o.id)]);
   S.orders = list; render();
   if (CLOUD && S.staff) store.set("bt_orders", list.filter(o => NEXT[o.status] || new Date(o.created_at).toDateString() === new Date().toDateString()).slice(0, 200));
@@ -840,7 +867,7 @@ async function start() {
 }
 
 /* ---------- UI state ---------- */
-let mode = "orders", sub = { orders: "New", sales: "Summary" }, walkCat = "All", freshItem = "";
+let mode = "orders", sub = { orders: "Pending", sales: "Summary" }, walkCat = "All", freshItem = "";
 let walk = {};   // id -> {qty, note}
 let method = store.get("bt_method", "browser") === "rawbt" ? "rawbt" : "browser";
 let width = store.get("bt_width", "80") === "58" ? "58" : "80";
@@ -882,7 +909,7 @@ function renderBadge() {
   if (SECRET) b.textContent = "Secret key in file! Remove and rotate it";
 }
 
-const NEXT = { New: ["Preparing", "Start preparing"], Preparing: ["Ready", "Mark ready"], Ready: ["Completed", "Completed / Served"] };
+const NEXT = { Pending: ["New", "Accept"], New: ["Preparing", "Start preparing"], Preparing: ["Ready", "Mark ready"], Ready: ["Completed", "Completed / Served"] };
 const who = o => o.order_type === "dine-in" ? "Table " + o.table_or_customer : o.table_or_customer;
 const elapsed = iso => { const m = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 60000)); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.floor(m / 60) + "h " + (m % 60) + "m ago"; };
 
@@ -910,9 +937,9 @@ const ICONS = {
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 const MODES = [["orders", "Order's Update", "Orders"], ["edit", "Edit", "Edit"], ["sales", "Sale's", "Sales"], ["setting", "Setting", "Settings"]];
-const ACTIVE = ["New", "Preparing", "Ready"];
-const SUBS = { orders: [["New", "New"], ["Preparing", "Preparing"], ["Ready", "Ready"]], sales: [["Summary", "Summary"], ["History", "History"], ["Completed", "Completed"], ["Cancelled", "Cancelled"]] };
-const STEP = { New: "Accept Order", Preparing: "Mark Ready", Ready: "Served" };
+const ACTIVE = ["Pending", "New", "Preparing", "Ready"];
+const SUBS = { orders: [["Pending", "Approve"], ["New", "New"], ["Preparing", "Preparing"], ["Ready", "Ready"]], sales: [["Summary", "Summary"], ["History", "History"], ["Completed", "Completed"], ["Cancelled", "Cancelled"]] };
+const STEP = { Pending: "Accept Order", New: "Start Preparing", Preparing: "Mark Ready", Ready: "Served" };
 const openMore = new Set();   // cards whose extra buttons are showing
 const two = n => String(n).padStart(2, "0");
 const pressed = (el, on) => el.setAttribute("aria-pressed", on);
@@ -929,10 +956,10 @@ function renderCounter() {
   const count = st => S.orders.filter(o => o.status === st).length;
   const today = o => new Date(o.created_at).toDateString() === new Date().toDateString();
   $("#bar").dataset.mode = mode;
-  paint($("#bar"), MODES.map(([k, l, s]) => `<button id="mode-${k}" data-act="mode" data-mode="${k}" aria-pressed="${k === mode}">${ic(k)}<span class="long">${l}</span><span class="short">${s}</span>${k === "orders" && count("New") ? `<span class="dot">${count("New")}</span>` : ""}</button>`).join("")
+  paint($("#bar"), MODES.map(([k, l, s]) => `<button id="mode-${k}" data-act="mode" data-mode="${k}" aria-pressed="${k === mode}">${ic(k)}<span class="long">${l}</span><span class="short">${s}</span>${k === "orders" && count("Pending") ? `<span class="dot">${count("Pending")}</span>` : ""}</button>`).join("")
     + `<button class="walk" id="walkOpen" data-act="walkin" aria-label="New walk-in order"><span class="plus" aria-hidden="true">+</span><span class="long">+NEW WALK IN ORDER</span><span class="short">New Order</span></button>`);
-  $("#bellBtn").classList.toggle("has", count("New") > 0);
-  $("#bellBtn").setAttribute("aria-label", count("New") + " new orders. Show them");
+  $("#bellBtn").classList.toggle("has", count("Pending") > 0);
+  $("#bellBtn").setAttribute("aria-label", count("Pending") + " orders waiting for approval. Show them");
   const view = sub[mode];
   paint($("#subTabs"), (SUBS[mode] || []).map(([k, l]) => `<button id="sub-${k}" data-act="sub" data-sub="${k}" aria-pressed="${k === view}">${l}${mode === "orders" ? ` (${two(count(k))})` : ""}</button>`).join(""));
   const listing = mode === "orders" || (mode === "sales" && !["Summary", "History"].includes(view));
@@ -942,12 +969,13 @@ function renderCounter() {
   if ($("#walkDlg").open) renderWalk();
 
   const waiting = ACTIVE.reduce((a, st) => a + count(st), 0);
-  paint($("#summary"), `<span>Total: <b class="a">${two(waiting)}</b></span><i>•</i><span>Pending: <b class="a">${two(count("New"))}</b></span><i>•</i><span>Prep: <b class="b">${two(count("Preparing"))}</b></span><i>•</i><span>Ready: <b class="c">${two(count("Ready"))}</b></span>`);
+  paint($("#summary"), `<span>Total: <b class="a">${two(waiting)}</b></span><i>•</i><span>Approve: <b class="a">${two(count("Pending"))}</b></span><i>•</i><span>New: <b class="a">${two(count("New"))}</b></span><i>•</i><span>Prep: <b class="b">${two(count("Preparing"))}</b></span><i>•</i><span>Ready: <b class="c">${two(count("Ready"))}</b></span>`);
+  renderPendBar(count("Pending"));
   if (mode === "edit") return renderManage();
   if (mode === "setting") return renderSettings();
   if (mode === "sales" && view === "History") return renderHistory();
   if (mode === "sales" && view === "Summary") {
-    const sold = S.orders.filter(o => o.status !== "Cancelled" && today(o));
+    const sold = S.orders.filter(o => o.status !== "Cancelled" && o.status !== "Pending" && today(o));
     paint($("#stats"), [["Orders Today", sold.length], ["Sale's Today", "₹" + Math.round(sold.reduce((a, o) => a + paise(o.total), 0) / 100).toLocaleString("en-IN")], ["Waiting Now", waiting],
       ["Completed Today", S.orders.filter(o => o.status === "Completed" && today(o)).length], ["Cancelled Today", S.orders.filter(o => o.status === "Cancelled" && today(o)).length]]
       .map(([l, v]) => `<div class="card"><small>${l}</small><b>${v}</b></div>`).join(""));
@@ -964,21 +992,22 @@ function renderCounter() {
 
 function card(o) {
   const id = esc(o.id), n = NEXT[o.status], more = openMore.has(o.id);
-  const go = !n ? "" : mustPay(o) ? `<button class="go" disabled>Take payment first</button>`
+  const go = !n ? "" : mustPay(o) && o.status !== "Pending" ? `<button class="go" disabled>Take payment first</button>`
     : `<button class="go" id="st-${id}" data-act="status" data-id="${id}" data-to="${n[0]}">${ic("check")} ${STEP[o.status]}</button>`;
   return `<article class="card order ${esc(o.status)}" aria-label="Order ${esc(o.order_code)}">
-    <div class="otop"><h3>#${esc(o.order_code)}</h3><span class="chip ${esc(o.status)}">${o.status === "New" ? ic("bell") + " " : ""}${esc(o.status)}</span></div>
+    <div class="otop"><h3>#${esc(o.order_code)}</h3><span class="chip ${esc(o.status)}">${o.status === "Pending" ? ic("bell") + " " : ""}${o.status === "Pending" ? "Needs approval" : esc(o.status)}</span></div>
     <div class="omid"><span>${ic(o.order_type === "takeaway" ? "walk" : "table")} ${o.order_type === "takeaway" ? "Takeaway · " : ""}${esc(who(o))}</span><b class="amt">₹${rupees(o.total)}</b></div>
     ${o.phone ? `<div>📞 ${esc(o.phone)}</div>` : ""}
     <ul>${o.items_json.map(l => `<li>${l.qty} × ${esc(l.name)}${l.note ? `<span class="note">⚠ ${esc(l.note)}</span>` : ""}</li>`).join("")}</ul>
     ${o.order_note ? `<span class="note">Order note: ${esc(o.order_note)}</span>` : ""}
-    ${o.status === "Cancelled" ? "" : payRow(o)}
+    ${o.status === "Cancelled" || o.status === "Pending" ? "" : payRow(o)}
     <div class="ofoot"><span class="ago">${ic("clock")} ${n ? `<span data-since="${esc(o.created_at)}"></span>` : new Date(o.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
-      <button class="dots" id="more-${id}" data-act="more" data-id="${id}" aria-expanded="${more}" aria-label="Print, cancel and delete for order ${esc(o.order_code)}">⋯</button>${go}</div>
+      ${o.status === "Pending" ? `<button class="danger rej" id="rej-${id}" data-act="status" data-id="${id}" data-to="Cancelled">Reject</button>` : ""}<button class="dots" id="more-${id}" data-act="more" data-id="${id}" aria-expanded="${more}" aria-label="Print, cancel and delete for order ${esc(o.order_code)}">⋯</button>${go}</div>
     <div class="extra"${more ? "" : " hidden"}>
       <button id="kot-${id}" data-act="kot" data-id="${id}">Print KOT</button>
       ${o.status === "Cancelled" ? "" : `<button id="bill-${id}" data-act="bill" data-id="${id}">Print Bill</button>`}
-      ${n ? `<button class="danger" id="x-${id}" data-act="status" data-id="${id}" data-to="Cancelled">Cancel</button>` : ""}
+      ${n && o.status !== "Pending" ? `<button class="danger" id="x-${id}" data-act="status" data-id="${id}" data-to="Cancelled">Cancel</button>` : ""}
+      ${o.status === "Pending" && o.device_id ? `<button class="danger" id="blk-${id}" data-act="blockDev" data-id="${id}">Reject all from this device and block it</button>` : ""}
       <button class="danger" id="rm-${id}" data-act="delOrder" data-id="${id}">Delete</button>
     </div></article>`;
 }
@@ -1013,6 +1042,23 @@ function tick() {
 }
 
 let settingsDirty = false;
+function renderPendBar(waiting) {
+  const bar = $("#pendBar"), off = S.settings.ordering_open === false;
+  bar.hidden = mode !== "orders";
+  if (bar.hidden) return;
+  paint(bar, `<button id="ordPause" data-act="ordPause" class="${off ? "off" : "on"}" aria-pressed="${!off}">${off ? "Customer ordering: PAUSED · tap to resume" : "Customer ordering: ON · tap to pause"}</button>`
+    + (waiting > 1 ? `<button class="danger" id="rejAll" data-act="rejectAll">Reject all (${waiting})</button>` : ""));
+}
+let blocked = [];
+async function loadBlocked() {
+  try { blocked = await api().listBlocked(); } catch (e) { blocked = []; }
+  renderBlocked();
+}
+function renderBlocked() {
+  const el = $("#blockedList"); if (!el) return;
+  paint(el, blocked.length ? blocked.map(b => `<div class="setrow"><span><b>Device ${esc(String(b.device_id).slice(0, 6))}</b><br><small>${esc(b.reason || "")}</small></span><button data-act="unblock" data-dev="${esc(b.device_id)}">Unblock</button></div>`).join("")
+    : `<p class="hint">None. To block a device, open a waiting order's ⋯ menu.</p>`);
+}
 function renderManage() {
   const term = $("#mSearch").value.trim().toLowerCase();
   paint($("#mlist"), categories().map(c => {
@@ -1029,7 +1075,8 @@ function renderManage() {
 }
 
 function renderSettings() {
-  const now = { theme, sound: soundOn ? "on" : "off", width, method, pin: pinOn ? "on" : "off" };
+  renderBlocked();
+  const now = { ordering: S.settings.ordering_open === false ? "off" : "on", theme, sound: soundOn ? "on" : "off", width, method, pin: pinOn ? "on" : "off" };
   $$("[data-act=set]").forEach(b => pressed(b, now[b.dataset.k] === b.dataset.v));
   $("#custLink").value = new URL("index.html", location.href).href.split(/[?#]/)[0];
   if (!settingsDirty) { const f = $("#settingsForm"); Object.keys(SEED_SETTINGS).forEach(k => f.elements[k].value = S.settings[k] ?? ""); }
@@ -1475,17 +1522,19 @@ document.addEventListener("click", async e => {
   else if (!unlocked()) return;   // everything below is staff only
   else if (act === "lock") { setUnlocked(false); render(); }
   else if (act === "signout") { try { await sb.auth.signOut(); } catch (x) {} setUnlocked(false); applySession(null); }
-  else if (act === "mode") { mode = b.dataset.mode; settingsDirty = false; freshItem = ""; $("#orderSearch").value = ""; render(); scrollTo(0, 0); if (mode === "sales") { loadHistory(); if (sub.sales === "History") loadSales(); } }
+  else if (act === "mode") { mode = b.dataset.mode; settingsDirty = false; freshItem = ""; $("#orderSearch").value = ""; render(); scrollTo(0, 0); if (mode === "setting") loadBlocked();
+    if (mode === "sales") { loadHistory(); if (sub.sales === "History") loadSales(); } }
   else if (act === "theme") setTheme(theme === "dark" ? "light" : "dark");
   else if (act === "hrange") { hist.range = b.dataset.v; hist.unitSet = false; loadSales(); }
   else if (act === "hunit") { hist.unit = b.dataset.v; hist.unitSet = true; loadSales(); }
   else if (act === "hretry") loadSales();
   else if (act === "hpick") { const i = Number(b.dataset.i); hist.pick = hist.pick === i ? -1 : i; renderHistory(); }
-  else if (act === "bell") { mode = "orders"; sub.orders = "New"; $("#orderSearch").value = ""; render(); scrollTo(0, 0); }
+  else if (act === "bell") { mode = "orders"; sub.orders = "Pending"; $("#orderSearch").value = ""; render(); scrollTo(0, 0); }
   else if (act === "more") { openMore.has(id) ? openMore.delete(id) : openMore.add(id); render(); }
   else if (act === "sub") { sub[mode] = b.dataset.sub; render(); if (mode === "sales" && sub.sales === "History") loadSales(); }
   else if (act === "set") {
     const { k, v } = b.dataset;
+    if (k === "ordering") { b.disabled = true; await save(() => api().saveSettings({ ordering_open: v === "on" }), v === "on" ? "Customer ordering is ON" : "Customer ordering is paused"); b.disabled = false; return; }
     if (k === "theme") setTheme(v);
     if (k === "sound") { soundOn = v === "on"; store.set("bt_sound", soundOn); if (soundOn) chime(); }
     if (k === "width") { width = v; store.set("bt_width", width); }
@@ -1508,12 +1557,25 @@ document.addEventListener("click", async e => {
   else if (act === "walkCat") { walkCat = b.dataset.cat; renderWalk(); }
   else if (act === "status") {
     const to = b.dataset.to, o = S.orders.find(x => x.id === id);
-    if (!o || (to === "Cancelled" && !confirm("Cancel order #" + o.order_code + "?"))) return;
-    if (to !== "Cancelled" && mustPay(o)) return toast("Takeaway: take payment first.");
+    if (!o || (to === "Cancelled" && o.status !== "Pending" && !confirm("Cancel order #" + o.order_code + "?"))) return;
+    if (to !== "Cancelled" && o.status !== "Pending" && mustPay(o)) return toast("Takeaway: take payment first.");
     if (to === "Completed" && o.payment_status === "Unpaid" && !confirm("Order #" + o.order_code + " is not marked paid. Complete it anyway?")) return;
     b.disabled = true;
     if (!(await save(() => api().setStatus(id, to), "#" + o.order_code + " → " + (to === "Completed" ? "Complete" : to)))) b.disabled = false;
   }
+  else if (act === "ordPause") { const on = S.settings.ordering_open === false; await save(() => api().saveSettings({ ordering_open: on }), on ? "Customer ordering is ON" : "Customer ordering is paused"); }
+  else if (act === "rejectAll") {
+    const ids = S.orders.filter(o => o.status === "Pending").map(o => o.id);
+    if (!ids.length || !confirm("Reject all " + ids.length + " orders waiting for approval?")) return;
+    await save(() => api().bulkStatus(ids, "Cancelled"), ids.length + " orders rejected");
+  }
+  else if (act === "blockDev") {
+    const o = S.orders.find(x => x.id === id); if (!o || !o.device_id) return;
+    const ids = S.orders.filter(x => x.status === "Pending" && x.device_id === o.device_id).map(x => x.id);
+    if (!confirm("Reject " + ids.length + " waiting order" + (ids.length > 1 ? "s" : "") + " from this device and stop it from ordering again?")) return;
+    if (await save(async () => { await api().blockDevice(o.device_id, "Blocked from order #" + o.order_code); await api().bulkStatus(ids, "Cancelled"); }, "Device blocked")) { loadBlocked(); }
+  }
+  else if (act === "unblock") { if (await save(() => api().unblockDevice(b.dataset.dev), "Device unblocked")) loadBlocked(); }
   else if (act === "delOrder") {
     const o = S.orders.find(x => x.id === id);
     if (!o || !confirm("Delete order #" + o.order_code + " permanently? It is removed from sales totals too.")) return;
@@ -1538,6 +1600,7 @@ document.addEventListener("click", async e => {
   }
   else if (act === "kot" || act === "bill") {
     const o = S.orders.find(x => x.id === id); if (!o) return;
+    if (act === "kot" && o.status === "Pending") return toast("Accept the order first.");
     if (act === "kot" && o.status === "New" && mustPay(o)) return toast("Takeaway: take payment before sending it to the kitchen.");
     printTicket(o, act);
   }
@@ -1578,7 +1641,7 @@ const stayAwake = () => { if (!document.hidden && navigator.wakeLock) navigator.
 document.addEventListener("visibilitychange", stayAwake); document.addEventListener("click", stayAwake, { once: true }); stayAwake();
 $("#orderSearch").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
 setInterval(() => { if (!document.hidden) tick(); }, 10000);
-setInterval(() => { if (unlocked() && S.orders.some(o => o.status === "New" && !mustPay(o))) chime(); }, 20000);   // keep ringing until accepted
+setInterval(() => { if (unlocked() && S.orders.some(o => o.status === "Pending")) chime(); }, 20000);   // keep ringing until accepted
 
 render();
 start();
