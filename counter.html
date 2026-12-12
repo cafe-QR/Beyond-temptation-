@@ -330,6 +330,19 @@ html,body{overflow-x:clip}
 .photoRow .btn,.photoRow button{flex:1 1 140px;border-radius:12px}
 .hint{margin:6px 0 0;font-size:.875rem;color:var(--mute);min-height:1.3em}
 progress{width:100%;height:6px;accent-color:var(--terra);margin-top:6px}
+.hstats{grid-template-columns:repeat(2,1fr)}
+@media (min-width:761px){.hstats{grid-template-columns:repeat(4,1fr)}}
+.hstats small{display:block}
+.chart{margin:10px 0;padding:12px}
+.hchart{display:block;width:100%;height:220px;touch-action:manipulation}
+.hchart text{fill:var(--mute);font:600 11px Inter,system-ui,sans-serif}
+.hchart .top{font-size:10px}
+.hchart .hit{cursor:pointer}
+.readout{margin:0 0 6px;min-height:1.5em}
+#historyView .card{margin-bottom:10px}
+.htable{width:100%;border-collapse:collapse}
+.htable th,.htable td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+.htable .n{text-align:right;font-variant-numeric:tabular-nums}
 @page{margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important}
@@ -395,6 +408,11 @@ progress{width:100%;height:6px;accent-color:var(--terra);margin-top:6px}
       <div class="tabs subtabs" id="subTabs"></div>
 
       <div id="salesView" hidden><div class="stats" id="stats"></div></div>
+      <div id="historyView" hidden>
+        <div class="chips" id="hRange" role="group" aria-label="How far back"></div>
+        <div class="chips" id="hUnit" role="group" aria-label="Group by"></div>
+        <div id="hBody" aria-live="polite"></div>
+      </div>
       <div id="ordersView"><div id="orders" style="margin:8px 0 40px"></div></div>
 
       <div id="editView" class="cols" style="margin:14px 0 40px" hidden>
@@ -616,6 +634,18 @@ const LocalAPI = {
   async deleteItem(id) { writeDB(d => d.menu = d.menu.filter(m => m.id !== id)); },
   async saveSettings(s) { writeDB(d => d.settings = { ...d.settings, ...s }); },
   async renameCategory(from, to) { writeDB(d => d.menu.forEach(m => { if (m.category === from) m.category = to; })); },
+  async salesHistory(from, to, unit) {
+    const m = new Map();
+    readDB().orders.filter(o => o.status !== "Cancelled" && new Date(o.created_at) >= from && new Date(o.created_at) < to).forEach(o => {
+      const k = ymd(trunc(new Date(o.created_at), unit)), r = m.get(k) || { period: k, orders: 0, sales: 0 }; r.orders++; r.sales += Number(o.total); m.set(k, r);
+    });
+    return [...m.values()];
+  },
+  async topItems(from, to) {
+    const m = new Map();
+    readDB().orders.filter(o => o.status !== "Cancelled" && new Date(o.created_at) >= from && new Date(o.created_at) < to).forEach(o => o.items_json.forEach(l => { const r = m.get(l.name) || { name: l.name, qty: 0, sales: 0 }; r.qty += l.qty; r.sales += l.qty * l.price; m.set(l.name, r); }));
+    return [...m.values()].sort((a, b) => b.sales - a.sales).slice(0, 5);
+  },
   async reset() { writeDB(d => { d.menu = structuredClone(SEED_MENU); d.settings = { ...SEED_SETTINGS }; d.orders = []; d.seq = 101; }); }
 };
 
@@ -649,6 +679,8 @@ const CloudAPI = {
   async deleteItem(id) { staffRows(await q(sb.from("menu_items").delete().eq("id", id).select())); },
   async saveSettings(s) { staffRows(await q(sb.from("cafe_settings").update({ ...s, updated_at: new Date().toISOString() }).eq("id", 1).select())); },
   async renameCategory(from, to) { staffRows(await q(sb.from("menu_items").update({ category: to }).eq("category", from).select())); },
+  async salesHistory(from, to, unit) { return q(sb.rpc("sales_history", { p_from: from.toISOString(), p_to: to.toISOString(), p_unit: unit, p_tz: TZ })); },
+  async topItems(from, to) { return q(sb.rpc("top_items", { p_from: from.toISOString(), p_to: to.toISOString(), p_limit: 5 })); },
   async reset() { await q(sb.rpc("reset_demo")); history = []; if (S.hasCats) await q(sb.from("cafe_settings").update({ categories: [] }).eq("id", 1).select()); }
 };
 const api = () => CLOUD ? CloudAPI : LocalAPI;
@@ -832,7 +864,7 @@ const ICONS = {
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 const MODES = [["orders", "Order's Update", "Orders"], ["edit", "Edit", "Edit"], ["sales", "Sale's", "Sales"], ["setting", "Setting", "Settings"]];
 const ACTIVE = ["New", "Preparing", "Ready"];
-const SUBS = { orders: [["New", "New"], ["Preparing", "Preparing"], ["Ready", "Ready"]], sales: [["Summary", "Summary"], ["Completed", "Completed"], ["Cancelled", "Cancelled"]] };
+const SUBS = { orders: [["New", "New"], ["Preparing", "Preparing"], ["Ready", "Ready"]], sales: [["Summary", "Summary"], ["History", "History"], ["Completed", "Completed"], ["Cancelled", "Cancelled"]] };
 const STEP = { New: "Accept Order", Preparing: "Mark Ready", Ready: "Served" };
 const openMore = new Set();   // cards whose extra buttons are showing
 const two = n => String(n).padStart(2, "0");
@@ -856,16 +888,17 @@ function renderCounter() {
   $("#bellBtn").setAttribute("aria-label", count("New") + " new orders. Show them");
   const view = sub[mode];
   paint($("#subTabs"), (SUBS[mode] || []).map(([k, l]) => `<button id="sub-${k}" data-act="sub" data-sub="${k}" aria-pressed="${k === view}">${l}${mode === "orders" ? ` (${two(count(k))})` : ""}</button>`).join(""));
-  const listing = mode === "orders" || (mode === "sales" && view !== "Summary");
+  const listing = mode === "orders" || (mode === "sales" && !["Summary", "History"].includes(view));
   $("#subTabs").hidden = !SUBS[mode];
   $("#searchBox").hidden = !listing; $("#summary").hidden = mode !== "orders";
-  $("#ordersView").hidden = !listing; $("#salesView").hidden = !(mode === "sales" && view === "Summary"); $("#editView").hidden = mode !== "edit"; $("#settingView").hidden = mode !== "setting";
+  $("#ordersView").hidden = !listing; $("#salesView").hidden = !(mode === "sales" && view === "Summary"); $("#historyView").hidden = !(mode === "sales" && view === "History"); $("#editView").hidden = mode !== "edit"; $("#settingView").hidden = mode !== "setting";
   if ($("#walkDlg").open) renderWalk();
 
   const waiting = ACTIVE.reduce((a, st) => a + count(st), 0);
   paint($("#summary"), `<span>Total: <b class="a">${two(waiting)}</b></span><i>•</i><span>Pending: <b class="a">${two(count("New"))}</b></span><i>•</i><span>Prep: <b class="b">${two(count("Preparing"))}</b></span><i>•</i><span>Ready: <b class="c">${two(count("Ready"))}</b></span>`);
   if (mode === "edit") return renderManage();
   if (mode === "setting") return renderSettings();
+  if (mode === "sales" && view === "History") return renderHistory();
   if (mode === "sales" && view === "Summary") {
     const sold = S.orders.filter(o => o.status !== "Cancelled" && today(o));
     paint($("#stats"), [["Orders Today", sold.length], ["Sale's Today", "₹" + Math.round(sold.reduce((a, o) => a + paise(o.total), 0) / 100).toLocaleString("en-IN")], ["Waiting Now", waiting],
@@ -955,6 +988,75 @@ function renderSettings() {
   if (!settingsDirty) { const f = $("#settingsForm"); Object.keys(SEED_SETTINGS).forEach(k => f.elements[k].value = S.settings[k] ?? ""); }
 }
 
+
+/* ---------- sales history: totals grouped by day, week, month or year, up to 5 years back ---------- */
+const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata"; } catch (e) { return "Asia/Kolkata"; } })();
+const ymd = d => d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate());
+const trunc = (d, unit) => unit === "year" ? new Date(d.getFullYear(), 0, 1) : unit === "month" ? new Date(d.getFullYear(), d.getMonth(), 1)
+  : unit === "week" ? new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)) : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const stepBy = (d, unit) => unit === "year" ? new Date(d.getFullYear() + 1, 0, 1) : unit === "month" ? new Date(d.getFullYear(), d.getMonth() + 1, 1)
+  : new Date(d.getFullYear(), d.getMonth(), d.getDate() + (unit === "week" ? 7 : 1));
+const RANGES = [["7D", "Last 7 days", 7], ["30D", "Last 30 days", 30], ["90D", "Last 3 months", 90], ["1Y", "Last year", 365], ["2Y", "2 years", 730], ["5Y", "5 years", 1826]];
+const UNITS = [["day", "Day"], ["week", "Week"], ["month", "Month"], ["year", "Year"]];
+const lakh = n => "₹" + Math.round(n).toLocaleString("en-IN");
+let hist = { range: "30D", unit: "day", unitSet: false, rows: [], top: [], loading: false, error: "", ready: false, pick: -1 };
+const unitAllowed = (days, u) => Math.ceil(days / ({ day: 1, week: 7, month: 30, year: 365 })[u]) <= (u === "day" ? 125 : 130) && !(u === "year" && days < 360);
+const histSpan = () => {
+  const days = RANGES.find(r => r[0] === hist.range)[2], today = new Date(); today.setHours(0, 0, 0, 0);
+  const to = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  const from = trunc(new Date(today.getFullYear(), today.getMonth(), today.getDate() - days + 1), hist.unit);
+  return { days, from, to };
+};
+async function loadSales() {
+  const days = RANGES.find(r => r[0] === hist.range)[2];
+  if (!hist.unitSet || !unitAllowed(days, hist.unit)) hist.unit = days <= 31 ? "day" : days <= 100 ? "week" : days <= 800 ? "month" : "month";
+  const { from, to } = histSpan(), mine = hist.token = (hist.token || 0) + 1;
+  hist.loading = true; hist.error = ""; render();
+  try {
+    const [rows, top] = await Promise.all([api().salesHistory(from, to, hist.unit), api().topItems(from, to)]);
+    if (mine !== hist.token) return;
+    hist.rows = rows.map(r => ({ period: String(r.period).slice(0, 10), orders: Number(r.orders), sales: Number(r.sales) }));
+    hist.top = top.map(r => ({ name: r.name, qty: Number(r.qty), sales: Number(r.sales) })); hist.ready = true; hist.pick = -1;
+  } catch (e) { if (mine === hist.token) hist.error = needsUpgrade(e.message); }
+  finally { if (mine === hist.token) { hist.loading = false; render(); } }
+}
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const plabel = (d, unit, full) => unit === "year" ? String(d.getFullYear()) : unit === "month" ? MON[d.getMonth()] + " " + (full || d.getMonth() === 0 ? d.getFullYear() : "")
+  : (unit === "week" && full ? "Week of " : "") + d.getDate() + " " + MON[d.getMonth()] + (full ? " " + d.getFullYear() : "");
+let hResize; addEventListener("resize", () => { clearTimeout(hResize); hResize = setTimeout(() => { if (!$("#historyView").hidden) renderHistory(); }, 150); });
+function renderHistory() {
+  const days = RANGES.find(r => r[0] === hist.range)[2];
+  paint($("#hRange"), RANGES.map(([k, l]) => `<button type="button" id="hr-${k}" data-act="hrange" data-v="${k}" aria-pressed="${k === hist.range}">${l}</button>`).join(""));
+  paint($("#hUnit"), `<span style="align-self:center;color:var(--mute);font-weight:600">By</span>` + UNITS.filter(([u]) => unitAllowed(days, u)).map(([k, l]) => `<button type="button" id="hu-${k}" data-act="hunit" data-v="${k}" aria-pressed="${k === hist.unit}">${l}</button>`).join(""));
+  if (hist.error) return paint($("#hBody"), `<p class="err">Could not load sales: ${esc(hist.error)}</p><button data-act="hretry" id="hretry">Try again</button>`);
+  if (!hist.ready) return paint($("#hBody"), `<p style="text-align:center;padding:30px">Loading sales…</p>`);
+  const { from, to } = histSpan(), by = new Map(hist.rows.map(r => [r.period, r])), pts = [];
+  for (let d = from; d < to; d = stepBy(d, hist.unit)) { const r = by.get(ymd(d)); pts.push({ d, orders: r ? r.orders : 0, sales: r ? r.sales : 0 }); }
+  const sales = pts.reduce((a, p) => a + p.sales, 0), orders = pts.reduce((a, p) => a + p.orders, 0), best = pts.reduce((a, p) => p.sales > (a?.sales ?? -1) ? p : a, null);
+  const max = Math.max(1, ...pts.map(p => p.sales)), W = Math.max(280, ($("#historyView").clientWidth || 340) - 26), H = 220, L = 8, B = 26, T = 10, bw = (W - L) / pts.length, gap = pts.length > 60 ? 0 : bw > 14 ? 3 : 1;
+  const sel = hist.pick >= 0 && hist.pick < pts.length ? hist.pick : -1, every = Math.max(1, Math.ceil(pts.length / 6));
+  const bars = pts.map((p, i) => { const h = Math.max(p.sales ? 2 : 0, (H - B - T) * p.sales / max);
+    return `<rect x="${(L + i * bw + gap / 2).toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${Math.max(1, bw - gap).toFixed(1)}" height="${h.toFixed(1)}" rx="${bw > 8 ? 2 : 0}" fill="${i === sel ? "var(--gold)" : "var(--terra)"}"/>
+      <rect class="hit" data-act="hpick" data-i="${i}" x="${(L + i * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H - B}" fill="transparent"/>`; }).join("");
+  const labels = pts.map((p, i) => i % every === 0 ? `<text x="${(L + i * bw + bw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(plabel(p.d, hist.unit, false).trim())}</text>` : "").join("");
+  const shown = sel >= 0 ? pts[sel] : null;
+  paint($("#hBody"), `
+    <div class="stats hstats">
+      <div class="card"><small>Sales (incl. GST)</small><b>${lakh(sales)}</b></div>
+      <div class="card"><small>Orders</small><b>${orders.toLocaleString("en-IN")}</b></div>
+      <div class="card"><small>Average order</small><b>${orders ? lakh(sales / orders) : "–"}</b></div>
+      <div class="card"><small>Best ${hist.unit}</small><b>${best && best.sales ? lakh(best.sales) : "–"}</b>${best && best.sales ? `<small>${esc(plabel(best.d, hist.unit, true))}</small>` : ""}</div>
+    </div>
+    <div class="card chart"><p class="readout" role="status">${shown ? `<b>${esc(plabel(shown.d, hist.unit, true))}</b>: ${lakh(shown.sales)} · ${shown.orders} order${shown.orders === 1 ? "" : "s"}` : "Tap a bar to see its sales."}</p>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sales by ${hist.unit}, ${lakh(sales)} in total" class="hchart">
+        <line x1="${L}" x2="${W}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/><line x1="${L}" x2="${W}" y1="${T}" y2="${T}" stroke="var(--line)" stroke-dasharray="3 4"/>
+        <text x="${L + 2}" y="${T - 1}" class="top">${lakh(max)}</text>${bars}${labels}</svg>
+      ${hist.loading ? `<p class="hint">Updating…</p>` : ""}</div>
+    ${hist.top.length ? `<div class="card"><h3 style="font-size:1.05rem">Top sellers</h3>${hist.top.map((t, i) => `<div class="setrow"><span>${i + 1}. ${esc(t.name)}</span><span><b>${t.qty}</b> sold · ${lakh(t.sales)}</span></div>`).join("")}</div>` : ""}
+    <details class="card"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700">Show all numbers</summary>
+      <table class="htable"><thead><tr><th>${hist.unit[0].toUpperCase() + hist.unit.slice(1)}</th><th class="n">Orders</th><th class="n">Sales</th></tr></thead><tbody>${[...pts].reverse().map(p => `<tr><td>${esc(plabel(p.d, hist.unit, true))}</td><td class="n">${p.orders}</td><td class="n">${lakh(p.sales)}</td></tr>`).join("")}</tbody></table></details>`);
+}
+
 /* ---------- categories ---------- */
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 async function saveCategories(list, ok) {
@@ -1033,7 +1135,7 @@ $("#walkForm").addEventListener("submit", async e => {
 });
 
 /* ---------- staff forms ---------- */
-const needsUpgrade = m => /upi_id|image_url|badges|categories|payment_|bucket not found|permission denied for table orders/i.test(m) ? "run upgrade.sql in Supabase first." : m;
+const needsUpgrade = m => /sales_history|top_items|upi_id|image_url|badges|categories|payment_|bucket not found|permission denied for table orders/i.test(m) ? "run upgrade.sql in Supabase first." : m;
 async function save(fn, ok) {
   try { await fn(); await refresh(); if (ok) toast(ok); return true; }
   catch (e) { toast("Not saved: " + needsUpgrade(e.message)); return false; }
@@ -1323,11 +1425,15 @@ document.addEventListener("click", async e => {
   else if (!unlocked()) return;   // everything below is staff only
   else if (act === "lock") { setUnlocked(false); render(); }
   else if (act === "signout") { try { await sb.auth.signOut(); } catch (x) {} setUnlocked(false); applySession(null); }
-  else if (act === "mode") { mode = b.dataset.mode; settingsDirty = false; freshItem = ""; $("#orderSearch").value = ""; render(); scrollTo(0, 0); if (mode === "sales") loadHistory(); }
+  else if (act === "mode") { mode = b.dataset.mode; settingsDirty = false; freshItem = ""; $("#orderSearch").value = ""; render(); scrollTo(0, 0); if (mode === "sales") { loadHistory(); if (sub.sales === "History") loadSales(); } }
   else if (act === "theme") setTheme(theme === "dark" ? "light" : "dark");
+  else if (act === "hrange") { hist.range = b.dataset.v; hist.unitSet = false; loadSales(); }
+  else if (act === "hunit") { hist.unit = b.dataset.v; hist.unitSet = true; loadSales(); }
+  else if (act === "hretry") loadSales();
+  else if (act === "hpick") { const i = Number(b.dataset.i); hist.pick = hist.pick === i ? -1 : i; renderHistory(); }
   else if (act === "bell") { mode = "orders"; sub.orders = "New"; $("#orderSearch").value = ""; render(); scrollTo(0, 0); }
   else if (act === "more") { openMore.has(id) ? openMore.delete(id) : openMore.add(id); render(); }
-  else if (act === "sub") { sub[mode] = b.dataset.sub; render(); }
+  else if (act === "sub") { sub[mode] = b.dataset.sub; render(); if (mode === "sales" && sub.sales === "History") loadSales(); }
   else if (act === "set") {
     const { k, v } = b.dataset;
     if (k === "theme") setTheme(v);

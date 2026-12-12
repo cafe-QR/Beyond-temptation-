@@ -88,3 +88,35 @@ drop trigger if exists order_rate on public.orders;
 create trigger order_rate before insert on public.orders for each row execute function public.limit_order_rate();
 
 notify pgrst, 'reload schema';
+-- ---- Sales history (staff only; totals grouped by day, week, month or year) ----
+create or replace function public.sales_history(p_from timestamptz, p_to timestamptz, p_unit text, p_tz text default 'Asia/Kolkata')
+returns table(period date, orders bigint, sales numeric)
+language plpgsql stable security definer set search_path = public
+as $$
+begin
+  if not public.is_staff() then raise exception 'Staff only'; end if;
+  if p_unit not in ('day','week','month','year') then raise exception 'Unit must be day, week, month or year'; end if;
+  return query
+    select date_trunc(p_unit, o.created_at at time zone p_tz)::date, count(*), coalesce(sum(o.total), 0)
+    from public.orders o
+    where o.created_at >= p_from and o.created_at < p_to and o.status <> 'Cancelled'
+    group by 1 order by 1;
+end $$;
+
+create or replace function public.top_items(p_from timestamptz, p_to timestamptz, p_limit int default 5)
+returns table(name text, qty bigint, sales numeric)
+language plpgsql stable security definer set search_path = public
+as $$
+begin
+  if not public.is_staff() then raise exception 'Staff only'; end if;
+  return query
+    select l->>'name', sum((l->>'qty')::int)::bigint, sum((l->>'qty')::int * (l->>'price')::numeric)
+    from public.orders o, jsonb_array_elements(o.items_json) l
+    where o.created_at >= p_from and o.created_at < p_to and o.status <> 'Cancelled'
+    group by 1 order by 3 desc limit least(greatest(p_limit, 1), 20);
+end $$;
+
+revoke all on function public.sales_history(timestamptz, timestamptz, text, text), public.top_items(timestamptz, timestamptz, int) from public, anon;
+grant execute on function public.sales_history(timestamptz, timestamptz, text, text), public.top_items(timestamptz, timestamptz, int) to authenticated;
+notify pgrst, 'reload schema';
+
