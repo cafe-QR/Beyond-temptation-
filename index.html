@@ -495,7 +495,7 @@ async function refresh() {
       q(sb.from("cafe_settings").select("*").eq("id", 1))
     ]);
     S.menu = menu.map(m => ({ ...m, price: Number(m.price) }));
-    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), ordering_open: set[0].ordering_open !== false, upi_id: set[0].upi_id || "", categories: Array.isArray(set[0].categories) ? set[0].categories : [] };
+    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), ordering_open: set[0].ordering_open !== false, busy_mode: set[0].busy_mode === true, upi_id: set[0].upi_id || "", categories: Array.isArray(set[0].categories) ? set[0].categories : [] };
     S.hasUpi = "upi_id" in (set[0] || {});
     S.hasCats = "categories" in (set[0] || {});
     S.loaded = S.online = true;
@@ -562,6 +562,7 @@ function render() { document.title = S.settings.cafe_name + " — Cafe"; renderH
 
 /* ---------- live status of the customer's last order ---------- */
 const STEPS = ["Pending", "New", "Preparing", "Ready", "Completed"], STEP_TEXT = ["Sent", "Accepted", "Preparing", "Ready", "Served"];
+const isBusy = () => CLOUD && S.settings.busy_mode === true;
 const closed = () => CLOUD && S.settings.ordering_open === false || !CLOUD && readDB().settings.ordering_open === false;
 const deviceId = () => { let d = store.get("bt_dev", ""); if (typeof d !== "string" || d.length < 8) { d = uuid(); store.set("bt_dev", d); } return d; };
 function renderTrack() {
@@ -621,9 +622,10 @@ function renderHome() {
   if (S.loaded) { const n = cart.filter(l => S.menu.some(m => m.id === l.id)); if (n.length !== cart.length) { cart = n; store.set("bt_cart", cart); } }
   const list = S.menu.length || !stale() ? S.menu : SEED_MENU;
   const note = $("#menuNote");
-  note.hidden = CLOUD && !stale() && !closed();
+  note.hidden = CLOUD && !stale() && !closed() && !isBusy();
   note.textContent = !CLOUD ? "Test mode: orders placed here do not reach the cafe yet. Please order at the counter."
     : closed() && !stale() ? "Online ordering is paused right now. Please order at the counter."
+    : isBusy() && !stale() ? "We're busy right now. Please wait 5 minutes after an order before sending another."
     : "We can't reach the kitchen right now, so online ordering is paused. Please order at the counter.";
   paint($("#tabs"), ["All", ...categories().filter(c => list.some(m => m.category === c))].map((c, i) => `<button id="cat${i}" data-act="cat" data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join("").replace("<button", `<button class="veg" id="vegBtn" data-act="veg" aria-pressed="${vegOnly}">🟢 Veg only</button><button`));
   if (cat !== "All" && S.loaded && !list.some(m => m.category === cat)) { cat = "All"; return renderHome(); }

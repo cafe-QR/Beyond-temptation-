@@ -604,6 +604,18 @@ progress{width:100%;height:6px;accent-color:var(--terra);margin-top:6px}
         <div class="card">
           <h3 class="ch"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 2 3 2 4 0 1 2 3 2 4 0 1 2 3 2 4 0 1 2 4 2 4 0M10 20v-5h4v5"/></svg></span>Customer Ordering</h3>
           <div class="setrow"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16h16M6 16a6 6 0 0 1 12 0M12 8V6M10 6h4"/></svg>Accept orders</b><span class="choice"><button data-act="set" data-k="ordering" data-v="on">On</button><button data-act="set" data-k="ordering" data-v="off">Paused</button></span></div>
+          <div class="setrow"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a4 4 0 0 0 4-4c0-5-4.5-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>Theme</b><span class="choice"><button data-act="set" data-k="theme" data-v="dark">Dark</button><button data-act="set" data-k="theme" data-v="light">Light</button></span></div>
+          <div class="setrow"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg>Chime</b><span class="choice"><button data-act="set" data-k="sound" data-v="on">On</button><button data-act="set" data-k="sound" data-v="off">Off</button></span></div>
+          <div class="setrow"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>Paper Size</b><span class="choice"><button data-act="set" data-k="width" data-v="58">58mm</button><button data-act="set" data-k="width" data-v="80">80mm</button></span></div>
+          <div class="setrow"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></svg>Print Via</b><span class="choice"><button data-act="set" data-k="method" data-v="browser">Browser</button><button data-act="set" data-k="method" data-v="rawbt">RawBT</button></span></div>
+          <div class="setrow"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>PIN Lock</b><span class="choice"><button data-act="set" data-k="pin" data-v="on">On</button><button data-act="set" data-k="pin" data-v="off">Off</button></span></div>
+          <p class="row"><button data-install hidden>Install app</button><button data-act="signout" id="outBtn" class="signout"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg> Sign out</button></p>
+        </div>
+
+        <div class="card">
+          <h3 class="ch"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 2 3 2 4 0 1 2 3 2 4 0 1 2 3 2 4 0 1 2 4 2 4 0M10 20v-5h4v5"/></svg></span>Customer Ordering</h3>
+          <div class="setrow"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16h16M6 16a6 6 0 0 1 12 0M12 8V6M10 6h4"/></svg>Busy mode</b><span class="choice"><button data-act="set" data-k="busy" data-v="on">On</button><button data-act="set" data-k="busy" data-v="off">Off</button></span></div>
+          <p class="hint">Busy mode makes every customer wait 5 minutes before sending another order.</p>
           <p class="hint">New customer orders wait under "Approve" until you accept them. Pause stops all customer ordering at once.</p>
           <h3 style="margin-top:14px">Blocked devices</h3>
           <div id="blockedList"></div>
@@ -897,7 +909,7 @@ async function load() {
     ]);
     S.menu = menu.map(m => ({ ...m, price: Number(m.price) }));
     if (menu.length) S.hasBadges = "badges" in menu[0];
-    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), ordering_open: set[0].ordering_open !== false, upi_id: set[0].upi_id || "", categories: Array.isArray(set[0].categories) ? set[0].categories : [] };
+    if (set[0]) S.settings = { cafe_name: set[0].cafe_name, tagline: set[0].tagline, instagram_url: set[0].instagram_url, gst_percent: Number(set[0].gst_percent), ordering_open: set[0].ordering_open !== false, busy_mode: set[0].busy_mode === true, upi_id: set[0].upi_id || "", categories: Array.isArray(set[0].categories) ? set[0].categories : [] };
     S.hasUpi = "upi_id" in (set[0] || {});
     S.hasCats = "categories" in (set[0] || {});
     S.loaded = S.online = true;
@@ -1212,7 +1224,7 @@ function renderManage() {
 
 function renderSettings() {
   renderBlocked();
-  const now = { ordering: S.settings.ordering_open === false ? "off" : "on", theme, sound: soundOn ? "on" : "off", width, method, pin: pinOn ? "on" : "off" };
+  const now = { busy: S.settings.busy_mode ? "on" : "off", ordering: S.settings.ordering_open === false ? "off" : "on", theme, sound: soundOn ? "on" : "off", width, method, pin: pinOn ? "on" : "off" };
   $$("[data-act=set]").forEach(b => pressed(b, now[b.dataset.k] === b.dataset.v));
   $("#custLink").value = new URL("index.html", location.href).href.split(/[?#]/)[0];
   if (!settingsDirty) { const f = $("#settingsForm"); Object.keys(SEED_SETTINGS).forEach(k => f.elements[k].value = S.settings[k] ?? ""); }
@@ -1671,6 +1683,7 @@ document.addEventListener("click", async e => {
   else if (act === "sub") { if (b.dataset.mode) mode = b.dataset.mode; sub[mode] = b.dataset.sub; render(); if (mode === "sales" && sub.sales === "History") loadSales(); }
   else if (act === "set") {
     const { k, v } = b.dataset;
+    if (k === "busy") { b.disabled = true; await save(() => api().saveSettings({ busy_mode: v === "on" }), v === "on" ? "Busy mode ON: 5 minutes between orders" : "Busy mode off"); b.disabled = false; return; }
     if (k === "ordering") { b.disabled = true; await save(() => api().saveSettings({ ordering_open: v === "on" }), v === "on" ? "Customer ordering is ON" : "Customer ordering is paused"); b.disabled = false; return; }
     if (k === "theme") setTheme(v);
     if (k === "sound") { soundOn = v === "on"; store.set("bt_sound", soundOn); if (soundOn) chime(); }
