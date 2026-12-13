@@ -413,6 +413,117 @@ progress{width:100%;height:6px;accent-color:var(--terra);margin-top:6px}
   #print .instagram-qr{display:block;width:26mm;height:26mm;margin:5px auto 2px}
   #print .instagram-qr svg{width:100%;height:100%}
 }
+
+/* ---------- counter look: header, tiles, menu cards, sales, settings ---------- */
+.brand{gap:10px}
+.bname{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.bname #brandName{font:700 1.3rem Fraunces,Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bstat{display:flex;align-items:center;gap:6px;font:600 .8rem Inter,system-ui,sans-serif;font-style:normal;color:var(--green)}
+.bstat:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.bstat.wait{color:#c98a00}.bstat.off{color:#e0584d}
+#badge{display:none!important}
+.nav .bell,#themeBtn{width:46px;height:46px;padding:0;border-radius:50%;display:inline-grid;place-items:center}
+#themeBtn .i{width:22px;height:22px}
+.summary.tiles{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;padding:4px 2px 8px;margin:12px 0 0;scrollbar-width:none;font-size:.85rem}
+.summary.tiles::-webkit-scrollbar{display:none}
+.stile{flex:0 0 auto;min-width:98px;min-height:0;border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:600;text-align:center;line-height:1.2;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.stile .i{width:26px;height:26px}.stile b{font-size:1.1rem;font-variant-numeric:tabular-nums}
+.stile.t-pend{background:color-mix(in srgb,#e5484d 13%,var(--card));border-color:color-mix(in srgb,#e5484d 30%,var(--line));color:#d4443b}
+.stile.t-new{background:color-mix(in srgb,#f0a400 15%,var(--card));border-color:color-mix(in srgb,#f0a400 35%,var(--line));color:#b97c00}
+.stile.t-prep{background:color-mix(in srgb,#3d6fd1 13%,var(--card));border-color:color-mix(in srgb,#3d6fd1 30%,var(--line));color:#3d6fd1}
+.stile.t-ready{background:color-mix(in srgb,#2a9a5a 14%,var(--card));border-color:color-mix(in srgb,#2a9a5a 30%,var(--line));color:#2a9a5a}
+.subtabs button{border-radius:999px}
+.empty{display:grid;justify-items:center;text-align:center;padding:28px 12px 20px;gap:6px}
+.empty svg{width:190px;height:auto}
+.empty h3{font-size:1.5rem;margin:6px 0 0}.empty p{margin:0;color:var(--mute);max-width:30ch}
+.empty .primary{margin-top:12px;border-radius:12px;padding:.7rem 1.4rem}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.mhead h3{font:700 1.7rem Fraunces,Georgia,serif;margin:0}.mhead p{margin:2px 0 0;color:var(--mute);font-size:.9rem}
+.mhead .primary{border-radius:12px;white-space:nowrap;flex:0 0 auto}
+.mhead>div{flex:1 1 180px}
+#mCats{padding:10px 0 2px}
+#mCats button{display:inline-flex;gap:6px;align-items:center}
+#mCats button[aria-pressed=true]{background:var(--terra);border-color:var(--terra);color:#fff}
+.mgroup{margin:16px 0 0;font:700 1.25rem Fraunces,Georgia,serif}
+.mitem{display:grid;grid-template-columns:64px 1fr;gap:6px 12px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px;margin:10px 0;box-shadow:0 1px 2px #2b1a120d}
+.mitem.fresh{background:color-mix(in srgb,#f0a400 18%,var(--card))}
+.mitem .ph{width:64px;height:64px;border-radius:12px;object-fit:cover;background:color-mix(in srgb,var(--terra) 12%,var(--card));display:grid;place-items:center;font-size:1.7rem}
+.mitem .mt{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.mitem .mt b{font-size:1.05rem;line-height:1.25}
+.mitem p{margin:2px 0 0;color:var(--mute);font-size:.88rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mact{grid-column:1/-1;display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.mact .btns{display:flex;gap:8px}
+.mact .btns button{border-radius:10px;padding:.3rem .6rem;font-size:.9rem;display:inline-flex;gap:6px;align-items:center}
+.swbtn{border:0;background:transparent;padding:0;display:inline-flex;align-items:center;gap:10px;font-weight:600;border-radius:10px}
+.sw{position:relative;width:48px;height:28px;border-radius:999px;background:#bfb3a1;transition:background .15s;flex:none}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px #0004}
+.swbtn[aria-checked=true] .sw{background:var(--terra)}.swbtn[aria-checked=true] .sw:after{transform:translateX(20px)}
+.sum{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:14px}
+.sum .card{grid-column:span 3;padding:12px 14px;border-radius:16px}.sum .card small{color:var(--mute);font-weight:600}
+.sum .card b{display:block;font:700 1.9rem Fraunces,Georgia,serif;line-height:1.2}
+.sum .sm{grid-column:span 2}.sum .sm b{font-size:1.5rem}
+.sum .total{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sum .total b{font-size:2.4rem;color:var(--terra)}
+.sum .total svg{width:46%;height:56px}
+.sum .warn{background:color-mix(in srgb,#e5484d 12%,var(--card));border-color:color-mix(in srgb,#e5484d 30%,var(--line))}
+.sum .warn b{color:#d4443b}
+.sum h3{grid-column:1/-1;margin:8px 0 0;font:700 1.2rem Fraunces,Georgia,serif}
+.sum .feed,.sum .trend{grid-column:1/-1}
+.act{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;margin-top:8px}
+.act small{color:var(--mute);display:block}.act .r{text-align:right}.act .r b{display:block}
+.trend svg{width:100%;height:150px;display:block}
+.card h3.ch{display:flex;align-items:center;gap:10px;font:700 1.35rem Fraunces,Georgia,serif;margin:0 0 4px}
+.ch .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--terra) 14%,var(--card));color:var(--terra)}
+.ch .ico .i{width:20px;height:20px}
+.setrow b{display:inline-flex;align-items:center;gap:12px;font-size:1.05rem}
+.setrow b .i{width:22px;height:22px;color:var(--mute)}
+.choice{background:color-mix(in srgb,var(--terra) 8%,var(--card));border:1px solid var(--line)}
+.choice button{min-width:70px;border-radius:999px}
+.signout{width:100%;justify-content:center;display:inline-flex;gap:8px;align-items:center;border-radius:12px;border-color:var(--terra);color:var(--terra);background:transparent}
+.signout .i{width:18px;height:18px}
+@media (max-width:520px){.stile{min-width:92px}.mhead h3{font-size:1.45rem}.sum .total b{font-size:2rem}}
+
+/* ---------- Beyond Temptation counter look ---------- */
+.nav .brand .cup{width:34px;height:34px;color:var(--terra);stroke-width:1.7;flex:none}
+.bline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bstore{font:600 .74rem Inter,sans-serif;font-style:normal;background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green);border-radius:999px;padding:1px 9px}
+.bstore.off{background:color-mix(in srgb,#e0584d 16%,transparent);color:#e0584d}
+.bname #brandName{font-style:normal;font-weight:700}
+.summary.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:0;overflow:visible;padding:10px 4px;margin:12px 0 0;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 3px #2b1a1210}
+.stile{min-width:0!important;flex:none;background:transparent!important;border:0!important;border-radius:0;padding:2px 4px;gap:6px;font-weight:500;color:var(--ink)!important;position:relative}
+.stile+.stile:before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:1px;background:var(--line)}
+.stile .i{display:none}
+.stile span{font-size:.78rem;color:var(--mute)}
+.stile b{display:grid;place-items:center;min-width:40px;height:30px;padding:0 8px;border-radius:999px;font-size:1rem;background:color-mix(in srgb,var(--mute) 14%,transparent)}
+.stile.t-pend b{background:color-mix(in srgb,#f0a400 22%,transparent);color:#b27700}
+.stile.t-new b{background:color-mix(in srgb,#e5484d 18%,transparent);color:#c9453c}
+.stile.t-prep b{background:color-mix(in srgb,#3d6fd1 18%,transparent);color:#3d6fd1}
+.stile.t-ready b{background:color-mix(in srgb,#2a9a5a 20%,transparent);color:#2a9a5a}
+.subtabs button{background:color-mix(in srgb,var(--terra) 7%,var(--card))}
+.empty svg{width:230px;color:var(--terra)}
+.empty h3{font:700 1.35rem Inter,sans-serif}
+.mhead h3{font:700 1.5rem Inter,sans-serif;display:flex;align-items:center;gap:10px}
+.mhead .count{font:600 .8rem Inter,sans-serif;background:color-mix(in srgb,var(--mute) 16%,transparent);color:var(--mute);border-radius:999px;padding:2px 10px}
+.mhead .primary{background:var(--ink);border-color:var(--ink);color:var(--cream)}
+#mCats button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--cream)}
+.mgroup{font:600 1.15rem Fraunces,Georgia,serif}
+.mitem{grid-template-columns:60px 1fr auto}
+.mitem .ph{width:60px;height:60px;border-radius:12px;grid-row:1/span 2}
+.mitem>div:nth-child(2){grid-column:2/4}
+.mact{grid-column:2/4;justify-content:space-between}
+.stockpill{border-radius:999px;border:1px solid color-mix(in srgb,var(--green) 40%,var(--line));background:color-mix(in srgb,var(--green) 14%,var(--card));color:var(--green);padding:.25rem .75rem;font-size:.82rem;font-weight:600;min-height:34px}
+.stockpill.out{border-color:var(--line);background:color-mix(in srgb,var(--mute) 12%,var(--card));color:var(--mute)}
+.iconbtn{padding:.3rem .55rem!important;min-width:40px;justify-content:center;background:color-mix(in srgb,#e5484d 10%,var(--card))}
+.mact .btns button:not(.iconbtn){background:var(--card)}
+.fab{border-radius:999px;padding:.85rem 1.4rem}
+.fab .long,.walk .long{display:inline}
+@media (max-width:760px){
+.nav .bar button.walk{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(100% + 12px);width:auto;min-height:0;flex-direction:row;gap:6px;padding:.8rem 1.3rem;border-radius:999px;background:#e8641f;color:#fff;box-shadow:0 8px 22px #0005;font-weight:700}
+.walk .plus{display:inline;width:auto;height:auto;background:none;box-shadow:none;font-size:1.2rem;line-height:1}
+.walk .short{display:inline;background:none;box-shadow:none;padding:0;color:#fff;font-size:.95rem}
+.walk .long{display:none}
+}
+@media (max-width:520px){.stile span{font-size:.7rem}}
 </style>
 </head>
 <body>
@@ -421,10 +532,10 @@ progress{width:100%;height:6px;accent-color:var(--terra);margin-top:6px}
 <div id="counter">
   <nav class="nav">
     <div class="wrap">
-      <span class="brand"><svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3M3 22h16"/></svg><span id="brandName">Staff Counter</span></span>
+      <span class="brand"><svg class="i cup" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3M3 22h16"/></svg><span class="bname"><span id="brandName">Staff Counter</span><span class="bline"><small id="bstat" class="bstat wait">Connecting</small><small id="bstore" class="bstore"></small></span></span></span>
       <span id="badge" class="badge" role="status"></span>
       <button class="bell" data-act="bell" id="bellBtn" data-staff aria-label="Show new orders"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg></button>
-      <button id="themeBtn" data-act="theme" data-staff aria-label="Switch dark or light theme">🌓</button>
+      <button id="themeBtn" data-act="theme" data-staff aria-label="Switch dark or light theme"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18z" fill="currentColor"/><circle cx="12" cy="12" r="9"/></svg></button>
       <button data-act="lock" id="lockBtn" data-staff>Lock</button>
     </div>
     <div class="wrap bar" id="bar" data-staff></div>
@@ -451,10 +562,10 @@ progress{width:100%;height:6px;accent-color:var(--terra);margin-top:6px}
 
     <main id="desk" hidden>
       <div class="search" id="searchBox"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="orderSearch" type="search" placeholder="Search orders, tables…" aria-label="Search orders, tables or items" enterkeyhint="search" autocomplete="off"></div>
-      <p class="summary" id="summary"></p>
+      <div class="summary tiles" id="summary"></div>
       <div class="tabs subtabs" id="subTabs"></div>
 
-      <div id="salesView" hidden><div class="stats" id="stats"></div></div>
+      <div id="salesView" hidden><div class="sum" id="stats"></div></div>
       <div id="historyView" hidden>
         <div class="chips" id="hRange" role="group" aria-label="How far back"></div>
         <div class="chips" id="hUnit" role="group" aria-label="Group by"></div>
@@ -464,8 +575,9 @@ progress{width:100%;height:6px;accent-color:var(--terra);margin-top:6px}
 
       <div id="editView" class="cols" style="margin:14px 0 40px" hidden>
         <div class="card">
-          <div class="row"><h3>Menu</h3><button class="dark" data-act="editItem">+ Add item</button></div>
-          <input id="mSearch" type="search" placeholder="Find an item to edit…" aria-label="Find an item to edit">
+          <div class="mhead"><div><h3>Menu <span class="count" id="mCount"></span></h3></div><button class="primary" data-act="editItem">+ Add New Item</button></div>
+          <input id="mSearch" type="search" placeholder="Search items to edit…" aria-label="Find an item to edit">
+          <div class="chips" id="mCats"></div>
           <div id="mlist"></div>
         </div>
         <div class="card">
@@ -480,32 +592,32 @@ progress{width:100%;height:6px;accent-color:var(--terra);margin-top:6px}
 
       <div id="settingView" class="cols" style="margin:14px 0 24px" hidden>
         <div class="card">
-          <h3>This device</h3>
-          <div class="setrow"><b>Theme</b><span class="choice"><button data-act="set" data-k="theme" data-v="dark">Dark</button><button data-act="set" data-k="theme" data-v="light">Light</button></span></div>
-          <div class="setrow"><b>Chime</b><span class="choice"><button data-act="set" data-k="sound" data-v="on">On</button><button data-act="set" data-k="sound" data-v="off">Off</button></span></div>
-          <div class="setrow"><b>Paper Size</b><span class="choice"><button data-act="set" data-k="width" data-v="58">58mm</button><button data-act="set" data-k="width" data-v="80">80mm</button></span></div>
-          <div class="setrow"><b>Print Via</b><span class="choice"><button data-act="set" data-k="method" data-v="browser">Browser</button><button data-act="set" data-k="method" data-v="rawbt">RawBT</button></span></div>
-          <div class="setrow"><b>PIN Lock</b><span class="choice"><button data-act="set" data-k="pin" data-v="on">On</button><button data-act="set" data-k="pin" data-v="off">Off</button></span></div>
-          <p class="row"><button data-install hidden>Install app</button><button data-act="signout" id="outBtn">Sign out</button></p>
+          <h3 class="ch"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>This Device</h3>
+          <div class="setrow"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a4 4 0 0 0 4-4c0-5-4.5-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>Theme</b><span class="choice"><button data-act="set" data-k="theme" data-v="dark">Dark</button><button data-act="set" data-k="theme" data-v="light">Light</button></span></div>
+          <div class="setrow"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg>Chime</b><span class="choice"><button data-act="set" data-k="sound" data-v="on">On</button><button data-act="set" data-k="sound" data-v="off">Off</button></span></div>
+          <div class="setrow"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>Paper Size</b><span class="choice"><button data-act="set" data-k="width" data-v="58">58mm</button><button data-act="set" data-k="width" data-v="80">80mm</button></span></div>
+          <div class="setrow"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></svg>Print Via</b><span class="choice"><button data-act="set" data-k="method" data-v="browser">Browser</button><button data-act="set" data-k="method" data-v="rawbt">RawBT</button></span></div>
+          <div class="setrow"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>PIN Lock</b><span class="choice"><button data-act="set" data-k="pin" data-v="on">On</button><button data-act="set" data-k="pin" data-v="off">Off</button></span></div>
+          <p class="row"><button data-install hidden>Install app</button><button data-act="signout" id="outBtn" class="signout"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg> Sign out</button></p>
         </div>
 
         <div class="card">
-          <h3>Customer Ordering</h3>
-          <div class="setrow"><b>Accept orders</b><span class="choice"><button data-act="set" data-k="ordering" data-v="on">On</button><button data-act="set" data-k="ordering" data-v="off">Paused</button></span></div>
+          <h3 class="ch"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 2 3 2 4 0 1 2 3 2 4 0 1 2 3 2 4 0 1 2 4 2 4 0M10 20v-5h4v5"/></svg></span>Customer Ordering</h3>
+          <div class="setrow"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16h16M6 16a6 6 0 0 1 12 0M12 8V6M10 6h4"/></svg>Accept orders</b><span class="choice"><button data-act="set" data-k="ordering" data-v="on">On</button><button data-act="set" data-k="ordering" data-v="off">Paused</button></span></div>
           <p class="hint">New customer orders wait under "Approve" until you accept them. Pause stops all customer ordering at once.</p>
           <h3 style="margin-top:14px">Blocked devices</h3>
           <div id="blockedList"></div>
         </div>
 
         <div class="card">
-          <h3>Customer Page</h3>
+          <h3 class="ch"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>Customer Page</h3>
           <input id="custLink" readonly aria-label="Customer page link">
           <p class="row" style="justify-content:flex-start"><button data-act="copyLink">Copy link</button><a class="btn" href="index.html" target="_blank" rel="noopener">Open</a><button data-act="preview" id="previewBtn">Show preview</button></p>
           <iframe id="preview" title="Customer page preview" style="width:100%;height:520px;border:1px solid var(--line);border-radius:14px" hidden></iframe>
         </div>
 
         <div class="card">
-          <h3>Cafe Setting</h3>
+          <h3 class="ch"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></span>Cafe Setting</h3>
           <form id="settingsForm">
             <label>Cafe name</label><input name="cafe_name" required maxlength="50">
             <label>Tagline</label><input name="tagline" maxlength="140">
@@ -906,6 +1018,7 @@ function render() { document.title = "Counter — " + S.settings.cafe_name; rend
 function renderBadge() {
   const [cls, text] = !CLOUD ? ["demo", "Demo Local Mode"] : !S.online ? ["off", "Cloud Offline"] : S.live ? ["cloud", "Cloud Sync Active"] : ["demo", "Cloud Connecting…"];
   const b = $("#badge"); b.className = "badge " + cls; b.textContent = text;
+  const bs = $("#bstat"); if (bs) { bs.className = "bstat " + (cls === "cloud" ? "" : cls === "off" ? "off" : "wait"); bs.textContent = cls === "cloud" ? "Online" : cls === "off" ? "Offline" : !CLOUD ? "Demo mode" : "Connecting"; }
   if (SECRET) b.textContent = "Secret key in file! Remove and rotate it";
 }
 
@@ -935,6 +1048,14 @@ const ICONS = {
   check: '<path d="m4 12 5 5L20 6"/>',
   bell: '<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/>'
 };
+Object.assign(ICONS, {
+  clip: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>',
+  okc: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  filep: '<path d="M6 3h8l4 4v14H6z"/><path d="M12 11v6M9 14h6"/>',
+  cup: '<path d="M5 10h12v4a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11h1.5a2.5 2.5 0 0 1 0 5H17M9 3c0 1.5 1 1.5 1 3M13 3c0 1.5 1 1.5 1 3"/>',
+  pen: '<path d="m4 20 4-1 11-11-3-3L5 16zM14 6l3 3"/>',
+  bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'
+});
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 const MODES = [["orders", "Order's Update", "Orders"], ["edit", "Edit", "Edit"], ["sales", "Sale's", "Sales"], ["setting", "Setting", "Settings"]];
 const ACTIVE = ["Pending", "New", "Preparing", "Ready"];
@@ -969,16 +1090,28 @@ function renderCounter() {
   if ($("#walkDlg").open) renderWalk();
 
   const waiting = ACTIVE.reduce((a, st) => a + count(st), 0);
-  paint($("#summary"), `<span>Total: <b class="a">${two(waiting)}</b></span><i>•</i><span>Approve: <b class="a">${two(count("Pending"))}</b></span><i>•</i><span>New: <b class="a">${two(count("New"))}</b></span><i>•</i><span>Prep: <b class="b">${two(count("Preparing"))}</b></span><i>•</i><span>Ready: <b class="c">${two(count("Ready"))}</b></span>`);
+  const tile = (cls, icn, label, n, k) => `<button class="stile ${cls}" ${k ? `data-act="sub" data-sub="${k}" data-mode="orders"` : "tabindex=\"-1\""} aria-label="${label}: ${n}">${ic(icn)}<span>${label}</span><b>${two(n)}</b></button>`;
+  paint($("#summary"), tile("", "clip", "All Orders", waiting, "") + tile("t-pend", "okc", "To Approve", count("Pending"), "Pending") + tile("t-new", "filep", "New", count("New"), "New") + tile("t-prep", "cup", "Preparing", count("Preparing"), "Preparing") + tile("t-ready", "check", "Ready", count("Ready"), "Ready"));
   renderPendBar(count("Pending"));
   if (mode === "edit") return renderManage();
   if (mode === "setting") return renderSettings();
   if (mode === "sales" && view === "History") return renderHistory();
   if (mode === "sales" && view === "Summary") {
     const sold = S.orders.filter(o => o.status !== "Cancelled" && o.status !== "Pending" && today(o));
-    paint($("#stats"), [["Orders Today", sold.length], ["Sale's Today", "₹" + Math.round(sold.reduce((a, o) => a + paise(o.total), 0) / 100).toLocaleString("en-IN")], ["Waiting Now", waiting],
-      ["Completed Today", S.orders.filter(o => o.status === "Completed" && today(o)).length], ["Cancelled Today", S.orders.filter(o => o.status === "Cancelled" && today(o)).length]]
-      .map(([l, v]) => `<div class="card"><small>${l}</small><b>${v}</b></div>`).join(""));
+    const money0 = n => "₹" + Math.round(n).toLocaleString("en-IN");
+    const total = sold.reduce((a, o) => a + Number(o.total), 0), hrs = Array(24).fill(0);
+    sold.forEach(o => hrs[new Date(o.created_at).getHours()] += Number(o.total));
+    const nowH = new Date().getHours(), from = Math.max(0, Math.min(8, nowH - 5)), pts = hrs.slice(from, Math.max(nowH, from + 5) + 1), mx = Math.max(1, ...pts);
+    const xy = (w, h, p) => pts.map((v, k) => [Math.round(k * w / Math.max(1, pts.length - 1)), Math.round(h - 6 - (h - 14) * v / mx)]).map((c, k) => (k ? "L" : "M") + c.join(" ")).join(" ");
+    const line = (w, h) => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${xy(w, h)}" fill="none" stroke="#2a9a5a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+    const area = `<svg viewBox="0 0 300 120" role="img" aria-label="Sales by hour today"><path d="${xy(300, 100)} L300 120 L0 120 Z" fill="var(--terra)" opacity=".15"/><path d="${xy(300, 100)}" fill="none" stroke="var(--terra)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${pts.map((v, k) => k % 2 === 0 ? `<text x="${Math.round(k * 300 / Math.max(1, pts.length - 1))}" y="118" font-size="9" fill="var(--mute)" text-anchor="${k === 0 ? "start" : k === pts.length - 1 || k === pts.length - 2 ? "end" : "middle"}">${(from + k) % 12 || 12}${from + k < 12 ? "a" : "p"}</text>` : "").join("")}</svg>`;
+    const cancelled = S.orders.filter(o => o.status === "Cancelled" && today(o)).length, completed = S.orders.filter(o => o.status === "Completed" && today(o)).length;
+    const feed = S.orders.filter(o => today(o)).slice(0, 6).map(o => `<div class="act"><div><b>#${esc(o.order_code)}</b> <small style="display:inline">• ${new Date(o.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</small><small>${esc(o.items_json.map(l => l.qty + "x " + l.name).join(", "))}</small></div><div class="r"><b>${money0(o.total)}</b><span class="chip ${esc(o.status)}">${o.status === "Pending" ? "Needs approval" : esc(o.status)}</span></div></div>`).join("") || `<p class="hint" style="color:var(--mute)">No orders yet today.</p>`;
+    paint($("#stats"), `<div class="card total"><div><small>Total Sales</small><b>${money0(total)}</b><small>Sales Today</small></div>${line(140, 56)}</div>
+      <div class="card"><small>Orders Received</small><b>${sold.length}</b></div><div class="card"><small>Completed</small><b>${completed}</b></div>
+      <div class="card sm"><small>Waiting Now</small><b>${waiting}</b></div><div class="card sm${cancelled ? " warn" : ""}"><small>Cancelled Today</small><b>${cancelled}</b></div><div class="card sm"><small>Avg Order Value</small><b>${money0(sold.length ? total / sold.length : 0)}</b></div>
+      <h3>Live Orders &amp; Activity</h3><div class="feed">${feed}</div>
+      <div class="card trend"><h3 style="margin:0 0 6px">Today's Sales Trend</h3>${area}</div>`);
     return;
   }
 
@@ -986,7 +1119,7 @@ function renderCounter() {
   let list = S.orders.filter(o => term && mode === "orders" ? ACTIVE.includes(o.status) : o.status === view);
   if (term) list = list.filter(o => ["#" + o.order_code, who(o), o.phone, ...o.items_json.map(l => l.name)].join(" ").toLowerCase().includes(term));
   if (mode === "orders") list = list.reverse();   // oldest first
-  paintList($("#orders"), list.map(o => [o.id, card(o)]), `<p style="text-align:center;padding:30px">${term ? "No order matches." : "No orders here."}</p>`);
+  paintList($("#orders"), list.map(o => [o.id, card(o)]), term ? `<p style="text-align:center;padding:30px">No order matches.</p>` : `<div class="empty"><svg viewBox="0 0 240 170" aria-hidden="true"><path d="M70 150c-30-6-48-30-40-62s40-52 84-50 74 26 70 64-40 52-114 48z" fill="var(--terra)" opacity=".1"/><rect x="150" y="26" width="64" height="46" rx="4" fill="none" stroke="var(--terra)" stroke-width="2.5" opacity=".6"/><path d="M160 40h30M160 50h22" stroke="var(--terra)" stroke-width="2.5" stroke-linecap="round" opacity=".5"/><path d="M100 18v14M92 32h16l5 10H87z" fill="none" stroke="var(--terra)" stroke-width="2.5" stroke-linejoin="round" opacity=".7"/><rect x="62" y="82" width="56" height="12" rx="3" fill="none" stroke="var(--terra)" stroke-width="2.5" opacity=".6"/><rect x="128" y="76" width="22" height="18" rx="3" fill="none" stroke="var(--terra)" stroke-width="2.5" opacity=".6"/><path d="M40 122h180" stroke="var(--terra)" stroke-width="2.5" stroke-linecap="round" opacity=".5"/><rect x="84" y="118" width="80" height="9" rx="3" fill="var(--card)" stroke="var(--terra)" stroke-width="2.5"/><path d="M92 90h62v8a24 24 0 0 1-24 24h-14a24 24 0 0 1-24-24zM154 96h8a8 8 0 0 1 0 16h-8" fill="var(--card)" stroke="var(--terra)" stroke-width="3" stroke-linejoin="round"/><path d="M107 80c-5-6 5-10 0-16M122 80c-5-6 5-10 0-16" fill="none" stroke="var(--terra)" stroke-width="2.5" stroke-linecap="round" opacity=".5"/></svg><h3>No orders here.</h3><p>All caught up! New customer orders will appear here in real time.</p></div>`);
   tick();
 }
 
@@ -1043,11 +1176,11 @@ function tick() {
 
 let settingsDirty = false;
 function renderPendBar(waiting) {
-  const bar = $("#pendBar"), off = S.settings.ordering_open === false;
-  bar.hidden = mode !== "orders";
+  const st = $("#bstore"); if (st) { const off = S.settings.ordering_open === false; st.className = "bstore" + (off ? " off" : ""); st.textContent = off ? "Orders paused" : "Store Open"; }
+  const bar = $("#pendBar");
+  bar.hidden = mode !== "orders" || sub.orders !== "Pending" || waiting < 2;
   if (bar.hidden) return;
-  paint(bar, `<button id="ordPause" data-act="ordPause" class="${off ? "off" : "on"}" aria-pressed="${!off}">${off ? "Customer ordering: PAUSED · tap to resume" : "Customer ordering: ON · tap to pause"}</button>`
-    + (waiting > 1 ? `<button class="danger" id="rejAll" data-act="rejectAll">Reject all (${waiting})</button>` : ""));
+  paint(bar, `<button class="danger" id="rejAll" data-act="rejectAll">Reject all (${waiting})</button>`);
 }
 let blocked = [];
 async function loadBlocked() {
@@ -1059,16 +1192,19 @@ function renderBlocked() {
   paint(el, blocked.length ? blocked.map(b => `<div class="setrow"><span><b>Device ${esc(String(b.device_id).slice(0, 6))}</b><br><small>${esc(b.reason || "")}</small></span><button data-act="unblock" data-dev="${esc(b.device_id)}">Unblock</button></div>`).join("")
     : `<p class="hint">None. To block a device, open a waiting order's ⋯ menu.</p>`);
 }
+let mcat = "All";
 function renderManage() {
-  const term = $("#mSearch").value.trim().toLowerCase();
-  paint($("#mlist"), categories().map(c => {
+  $("#mCount").textContent = S.menu.length + " items";
+  const term = $("#mSearch").value.trim().toLowerCase(), cats = categories();
+  if (mcat !== "All" && !cats.includes(mcat)) mcat = "All";
+  paint($("#mCats"), ["All", ...cats].map(c => `<button id="mc-${esc(c)}" data-act="mcat" data-c="${esc(c)}" aria-pressed="${c === mcat}">${esc(c)} (${c === "All" ? S.menu.length : S.menu.filter(m => m.category === c).length})</button>`).join(""));
+  paint($("#mlist"), cats.filter(c => mcat === "All" || c === mcat).map(c => {
     const rows = S.menu.filter(m => m.category === c && m.name.toLowerCase().includes(term));
-    return rows.length ? `<h3 style="margin:14px 0 0;font-size:1rem">${esc(c)}</h3>` + rows.map(m => `<div class="mrow${m.id === freshItem ? " fresh" : ""}" data-row="${esc(m.id)}">
-      ${photo(m.image_url) ? `<img src="${esc(photo(m.image_url))}" alt="" loading="lazy" decoding="async" width="56" height="42" style="width:56px;height:42px;object-fit:cover;border-radius:8px">` : ""}
-      <div class="grow"><b>${esc(m.name)}</b> · ${money(m.price)}<br>${diet(m.dietary)} ${m.is_available ? "" : "<b class='err'>Sold out</b>"}</div>
-      <button id="av-${esc(m.id)}" data-act="avail" data-id="${esc(m.id)}">${m.is_available ? "Mark sold out" : "Back in stock"}</button>
-      <button id="ed-${esc(m.id)}" data-act="editItem" data-id="${esc(m.id)}">Edit</button>
-      <button id="del-${esc(m.id)}" class="danger" data-act="delItem" data-id="${esc(m.id)}">Delete</button></div>`).join("") : "";
+    return rows.length ? `<h3 class="mgroup">${esc(c)} (${rows.length})</h3>` + rows.map(m => `<div class="mitem mrow${m.id === freshItem ? " fresh" : ""}" data-row="${esc(m.id)}">
+      ${photo(m.image_url) ? `<img class="ph" src="${esc(photo(m.image_url))}" alt="" loading="lazy" decoding="async" width="64" height="64">` : `<span class="ph" aria-hidden="true">${m.dietary === "nonveg" ? "🍗" : m.dietary === "egg" ? "🍳" : "🍽️"}</span>`}
+      <div><div class="mt"><b>${esc(m.name)} · ${money(m.price)}</b>${diet(m.dietary)}</div>${m.description ? `<p>${esc(m.description)}</p>` : ""}</div>
+      <div class="mact"><button id="av-${esc(m.id)}" class="stockpill${m.is_available ? "" : " out"}" role="switch" aria-checked="${!!m.is_available}" data-act="avail" data-id="${esc(m.id)}">${m.is_available ? "● In stock" : "○ Sold out"}</button>
+        <span class="btns"><button id="ed-${esc(m.id)}" data-act="editItem" data-id="${esc(m.id)}">${ic("pen")} Edit</button><button id="del-${esc(m.id)}" class="danger iconbtn" data-act="delItem" data-id="${esc(m.id)}" aria-label="Delete ${esc(m.name)}">${ic("bin")}</button></span></div></div>`).join("") : "";
   }).join("") || `<p>${term ? "No item matches." : "The menu is empty. Add your first item."}</p>`);
   paint($("#catList"), categories().map((c, i) => `<div class="mrow"><div class="grow"><b>${esc(c)}</b> · ${S.menu.filter(m => m.category === c).length} item(s)</div>
     <button id="cr-${i}" data-act="catRename" data-cat="${esc(c)}">Rename</button><button id="cd-${i}" class="danger" data-act="catDelete" data-cat="${esc(c)}">Delete</button></div>`).join(""));
@@ -1531,7 +1667,8 @@ document.addEventListener("click", async e => {
   else if (act === "hpick") { const i = Number(b.dataset.i); hist.pick = hist.pick === i ? -1 : i; renderHistory(); }
   else if (act === "bell") { mode = "orders"; sub.orders = "Pending"; $("#orderSearch").value = ""; render(); scrollTo(0, 0); }
   else if (act === "more") { openMore.has(id) ? openMore.delete(id) : openMore.add(id); render(); }
-  else if (act === "sub") { sub[mode] = b.dataset.sub; render(); if (mode === "sales" && sub.sales === "History") loadSales(); }
+  else if (act === "mcat") { mcat = b.dataset.c; renderManage(); }
+  else if (act === "sub") { if (b.dataset.mode) mode = b.dataset.mode; sub[mode] = b.dataset.sub; render(); if (mode === "sales" && sub.sales === "History") loadSales(); }
   else if (act === "set") {
     const { k, v } = b.dataset;
     if (k === "ordering") { b.disabled = true; await save(() => api().saveSettings({ ordering_open: v === "on" }), v === "on" ? "Customer ordering is ON" : "Customer ordering is paused"); b.disabled = false; return; }

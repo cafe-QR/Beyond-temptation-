@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Beyond Temptation — Cafe</title>
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -170,11 +169,73 @@ html:has(.drawer.open,dialog[open]){overflow:hidden}
   dialog{width:100%;max-width:100%;max-height:92dvh;margin:auto 0 0;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 }
 .tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{border-radius:999px;font-size:.78rem;font-weight:700;padding:2px 9px;background:#fde6d2;color:#8f3a12}
-.item.has-photo{display:grid;grid-template-columns:88px 1fr;column-gap:12px;row-gap:4px;align-items:start}
-.item.has-photo>:not(.photo){grid-column:2;min-width:0}
-.item.has-photo .photo{grid-column:1;grid-row:1/span 5;width:88px;height:88px;aspect-ratio:1;margin:0;border-radius:12px}
+.item.has-photo{display:grid;grid-template-columns:1fr 104px;column-gap:12px;row-gap:4px;align-items:start}
+.item.has-photo>:not(.photo){grid-column:1;min-width:0}
+.item.has-photo .photo{grid-column:2;grid-row:1/span 4;width:104px;height:104px;aspect-ratio:1;margin:0;border-radius:12px}
 .item.has-photo .row{margin-top:4px}
 .item.has-photo .qty,.item.has-photo .add{min-width:96px}
+
+/* ---------- Beyond Temptation look ---------- */
+.hero{background:radial-gradient(circle at 78% 30%,#c9962f33,transparent 50%),linear-gradient(120deg,#1f0f08 0%,#3d1d10 45%,#7e3519 100%)}
+.hero .art{position:absolute;right:-40px;bottom:40px;width:min(520px,60%);height:auto;opacity:.55;pointer-events:none}
+@media (max-width:600px){.hero .art{width:75%;right:-60px;bottom:60px;opacity:.28}}
+.hero .wrap p,.hero h1{text-shadow:0 2px 18px #0006}
+.hero h1{max-width:9ch}
+.igsub{margin:-4px 0 6px;color:var(--mute)}
+.tile{position:relative;aspect-ratio:1.05;box-shadow:0 10px 24px #2b1a1233}
+.tile small{display:block;font:500 .78rem Inter,sans-serif;font-style:normal;opacity:.85;margin-top:2px}
+.item{border-left:1px solid var(--line)!important;box-shadow:0 2px 10px #2b1a120d}
+.item.d-veg,.item.d-egg,.item.d-nonveg{border-left-color:var(--line)}
+.tagrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.82rem}
+.tagrow .tags{display:flex;gap:8px}
+.tagrow .tags span{background:none;padding:0 0 0 8px;border-left:1px solid var(--line);border-radius:0;color:#9a6a12;font-weight:600}
+.item .row{align-items:center}
+
+/* ---------- look upgrade ---------- */
+.hero{position:relative;overflow:hidden;padding:64px 0 120px;background:radial-gradient(circle at 80% 10%,#c9962f40,transparent 45%),linear-gradient(150deg,#241309 0%,#4d2717 55%,#8f3f22 100%)}
+.hero .clouds{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .wave{position:absolute;left:0;bottom:-1px;width:100%;height:56px;fill:var(--cream)}
+.herogrid{position:relative}
+.eyebrow{display:inline-block;border:1px solid #fbf5ea44;background:#fbf5ea14;border-radius:999px;padding:.3rem .9rem;font-size:.82rem;font-weight:600;letter-spacing:.04em;margin-bottom:18px;backdrop-filter:blur(4px)}
+.hero h1{font-size:clamp(2.7rem,8.5vw,5.4rem);max-width:11ch;letter-spacing:-.01em;margin-bottom:14px}
+.hero p{margin:0 0 24px;max-width:44ch}
+.herobtns{display:flex;gap:10px;flex-wrap:wrap}
+.big{padding:.8rem 1.6rem;font-size:1.02rem}
+.ghost{background:transparent;color:var(--cream);border-color:#fbf5ea66}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:26px 0 0}
+.chips li{font-size:.84rem;font-weight:600;background:#fbf5ea14;border:1px solid #fbf5ea33;border-radius:999px;padding:.3rem .8rem}
+.kicker{margin:0 0 6px;font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--terra)}
+.sech{font-size:clamp(1.8rem,5vw,2.5rem);margin-bottom:.9rem}
+#menu{padding-top:36px}
+.cathead{display:flex;align-items:center;gap:10px;font-size:1.45rem;margin:30px 0 12px}
+.cathead:first-child{margin-top:12px}
+.cathead small{font-family:Inter,sans-serif;font-size:.72rem;font-weight:700;background:#efe0c6;color:var(--mute);border-radius:999px;padding:2px 9px}
+.cathead:after{content:"";flex:1;height:1px;background:var(--line)}
+.item{border-left:4px solid var(--line)}
+.item.d-veg{border-left-color:#8fd0a8}.item.d-egg{border-left-color:#e8c47a}.item.d-nonveg{border-left-color:#e3a49d}
+.item h3{font-size:1.15rem;margin:2px 0 0}
+.item .price{color:var(--terra);font-size:1.12rem}
+.item .add{border-width:1.5px}
+.item .add:not(:disabled):hover{background:var(--terra);color:#fff}
+.tabs button{background:#fff}
+.tabs button[aria-pressed=true]{box-shadow:0 4px 12px #2b1a1233}
+.filters{border-bottom:1px solid transparent}
+.aboutsec{background:linear-gradient(180deg,#f3e7d3,#efe0c6);padding:56px 0}
+.lead{font-size:1.08rem;max-width:52ch}
+.feats{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px}
+.feats li{display:flex;gap:12px;align-items:flex-start;background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.feats li>span{font-size:1.5rem;line-height:1.2}
+.feats li div{font-size:.92rem;color:var(--mute)}.feats li b{color:var(--ink)}
+.visit{background:var(--ink);color:var(--cream);border:0}
+.visit h3{font-size:1.4rem}
+.visit p{margin:.8rem 0;color:#e9dcc6}.visit b{color:#fff}
+.tile{box-shadow:0 10px 24px #2b1a1226;transition:transform .2s}.tile:hover{transform:translateY(-3px) rotate(-1deg)}
+footer{background:linear-gradient(180deg,#2b1a12,#1d110b)}
+@media (prefers-reduced-motion:no-preference){
+  .herogrid>*{animation:up .6s both}.herogrid>*:nth-child(2){animation-delay:.08s}.herogrid>*:nth-child(3){animation-delay:.16s}.herogrid>*:nth-child(4){animation-delay:.24s}.herogrid>*:nth-child(5){animation-delay:.32s}
+  @keyframes up{from{opacity:0;transform:translateY(14px)}}
+}
+@media (max-width:600px){.hero{padding:40px 0 96px}.big{flex:1 1 140px}.aboutsec{padding:40px 0}}
 @page{margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;min-height:0!important}
@@ -206,16 +267,35 @@ html:has(.drawer.open,dialog[open]){overflow:hidden}
 
   <div id="tableNote" class="tablebar" hidden></div>
 
-  <header class="hero"><div class="wrap">
-    <h1 data-cafe>Beyond Temptation</h1>
-    <p id="tagline"></p>
-    <button class="primary" data-act="scroll" data-to="menu">Order Now</button>
-  </div></header>
+  <header class="hero">
+    <svg class="art" viewBox="0 0 1200 560" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <defs><linearGradient id="kg" x1="0" x2="1"><stop offset="0" stop-color="#8c3d1f"/><stop offset=".5" stop-color="#c25f34"/><stop offset="1" stop-color="#8c3d1f"/></linearGradient>
+      <radialGradient id="glow" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#e8a05c" stop-opacity=".45"/><stop offset="1" stop-color="#e8a05c" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="930" cy="300" r="330" fill="url(#glow)"/>
+      <g stroke="#fbf5ea" stroke-width="7" stroke-linecap="round" fill="none" opacity=".28"><path d="M900 190c-28-30 28-52 0-86"/><path d="M960 180c-28-30 28-52 0-86"/><path d="M1020 190c-28-30 28-52 0-86"/></g>
+      <ellipse cx="960" cy="470" rx="190" ry="30" fill="#2b1209" opacity=".45"/>
+      <path d="M850 250h220l-26 190c-2 22-28 36-84 36s-82-14-84-36z" fill="url(#kg)"/>
+      <ellipse cx="960" cy="250" rx="110" ry="24" fill="#5a2a14"/><ellipse cx="960" cy="252" rx="94" ry="17" fill="#e9c79a"/>
+      <path d="M1070 280c46-6 62 22 52 52s-40 46-70 40" fill="none" stroke="#b5603a" stroke-width="16" stroke-linecap="round"/>
+      <g fill="#fbf5ea" opacity=".16"><circle cx="720" cy="470" r="9"/><circle cx="1130" cy="430" r="7"/><circle cx="1110" cy="120" r="10"/></g>
+      <g stroke="#a86a3c" stroke-width="12" stroke-linecap="round" opacity=".7"><path d="M705 468l-96 28"/><path d="M712 486l-92 30"/></g>
+      <g fill="#6b3a1d" opacity=".8"><path d="M790 505l10-14 10 14-10 14z"/><circle cx="800" cy="505" r="3" fill="#e0794a"/></g>
+    </svg>
+    <div class="wrap herogrid">
+      <span class="eyebrow">☕ Slow coffee · Hot chai</span>
+      <h1 data-cafe>Beyond Temptation</h1>
+      <p id="tagline"></p>
+      <div class="herobtns"><button class="primary big" data-act="scroll" data-to="menu">Order Now →</button><button class="ghost big" data-act="scroll" data-to="about">Visit us</button></div>
+      <ul class="chips"><li>🍽 Dine-in</li><li>🥡 Takeaway</li><li>⚡ Order from your table</li><li id="heroHours" hidden></li></ul>
+    </div>
+    <svg class="wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V28c120 26 260 30 420 10S720-6 900 8s210 24 300 6V60z"/></svg>
+  </header>
 
   <div class="wrap"><div id="track" class="card track" hidden></div></div>
 
   <section id="menu"><div class="wrap">
-    <h2>Menu</h2>
+    <p class="kicker">What's brewing</p>
+    <h2 class="sech">Our Menu</h2>
     <div id="menuNote" class="notice" hidden></div>
     <div class="filters">
       <input id="search" type="search" placeholder="Search chai, brownie, toastie…" aria-label="Search the menu">
@@ -224,26 +304,36 @@ html:has(.drawer.open,dialog[open]){overflow:hidden}
     <div id="items" class="grid"></div>
   </div></section>
 
-  <section id="about" style="background:#f3e7d3"><div class="wrap cols">
-    <div>
-      <h2>Our story</h2>
-      <p>Beyond Temptation began with a simple idea: a neighbourhood corner where a proper cutting chai and a carefully pulled espresso get the same respect. We bake in small batches, brew our cold coffee overnight, and keep a table free for anyone who wants to linger.</p>
-    </div>
-    <div class="card">
-      <h3>Visit us</h3>
-      <p><b>Address</b><br><span id="addr"></span></p>
-      <p><b>Hours</b><br><span id="hours"></span></p>
-      <p><b>Phone</b><br><span id="phone"></span></p>
+  <section id="about" class="aboutsec"><div class="wrap">
+    <div class="cols">
+      <div>
+        <p class="kicker">Our story</p>
+        <h2 class="sech">A corner for proper chai and coffee</h2>
+        <p class="lead">Beyond Temptation began with a simple idea: a neighbourhood corner where a proper cutting chai and a carefully pulled espresso get the same respect. We bake in small batches, brew our cold coffee overnight, and keep a table free for anyone who wants to linger.</p>
+        <ul class="feats">
+          <li><span>☕</span><div><b>Proper brews</b><br>Cutting chai and carefully pulled espresso.</div></li>
+          <li><span>🥐</span><div><b>Small-batch bakes</b><br>Baked fresh in small batches, every day.</div></li>
+          <li><span>📱</span><div><b>Easy ordering</b><br>Scan, order and track it live.</div></li>
+        </ul>
+      </div>
+      <div class="card visit">
+        <h3>Visit us</h3>
+        <p><b>Address</b><br><span id="addr"></span></p>
+        <p><b>Hours</b><br><span id="hours"></span></p>
+        <p><b>Phone</b><br><span id="phone"></span></p>
+      </div>
     </div>
   </div></section>
 
   <section><div class="wrap">
-    <h2>From our Instagram</h2>
+    <p class="kicker">Follow along</p>
+    <h2 class="sech">From our Instagram</h2>
+    <p class="igsub">@beyondtemptation · Freshly baked, brewed &amp; curated daily</p>
     <div class="gallery">
-      <div class="tile" style="background:#8a4b2a"><div><span>☕</span>Filter mornings</div></div>
-      <div class="tile" style="background:#a94a28"><div><span>🥐</span>Fresh bakes</div></div>
-      <div class="tile" style="background:#9a6f1c"><div><span>🥭</span>Mango season</div></div>
-      <div class="tile" style="background:#4a2c20"><div><span>🍫</span>Brownie hour</div></div>
+      <div class="tile" style="background:linear-gradient(150deg,#a9744a,#6b3d22)"><div><span>☕</span>Filter mornings<small>Daily brews &amp; espresso</small></div></div>
+      <div class="tile" style="background:linear-gradient(150deg,#c4613a,#8c3a1c)"><div><span>🥐</span>Fresh bakes<small>Freshly baked pastries</small></div></div>
+      <div class="tile" style="background:linear-gradient(150deg,#d6a032,#a06f12)"><div><span>🥭</span>Mango season<small>Seasonal summer treats</small></div></div>
+      <div class="tile" style="background:linear-gradient(150deg,#5a3526,#2b1a12)"><div><span>🍫</span>Brownie hour<small>Fudgy &amp; decadent</small></div></div>
     </div>
     <a id="insta" class="btn primary" target="_blank" rel="noopener">Follow @beyondtemptation</a>
   </div></section>
@@ -540,12 +630,16 @@ function renderHome() {
   const term = search.trim().toLowerCase();
   const shown = list.filter(m => (cat === "All" || m.category === cat) && (!vegOnly || m.dietary === "veg") && (m.name + " " + m.description).toLowerCase().includes(term));
   const inCart = id => cart.find(l => l.id === id)?.qty || 0;
-  paint($("#items"), shown.map(m => `<article class="card item${photo(m.image_url) ? " has-photo" : ""}${inCart(m.id) ? " in" : ""}">
+  const card = m => `<article class="card item d-${esc(m.dietary)}${photo(m.image_url) ? " has-photo" : ""}${inCart(m.id) ? " in" : ""}">
       ${photo(m.image_url) ? `<img class="photo" src="${esc(photo(m.image_url))}" alt="${esc(m.name)}" loading="lazy" decoding="sync">` : ""}
-      ${diet(m.dietary)}${(m.badges || []).length ? `<div class="tags">${m.badges.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}<h3>${esc(m.name)}</h3><p>${esc(m.description)}</p>
+      <div class="tagrow">${diet(m.dietary)}${(m.badges || []).length ? `<div class="tags">${m.badges.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}</div><h3>${esc(m.name)}</h3><p>${esc(m.description)}</p>
       <div class="row"><span class="price">${money(m.price)}</span>
       ${inCart(m.id) && m.is_available && !stale() ? stepper(m.id, inCart(m.id), "m") : `<button class="add" id="add-${esc(m.id)}" data-act="add" data-id="${esc(m.id)}" ${m.is_available && !stale() ? "" : "disabled"}>${m.is_available ? "Add +" : "Sold out"}</button>`}</div>
-    </article>`).join("") || `<p>${!S.loaded && !stale() ? "Loading the menu…" : "No items match. Try another word or category."}</p>`);
+    </article>`;
+  const groups = cat === "All" ? categories().filter(c => shown.some(m => m.category === c)).map(c => [c, shown.filter(m => m.category === c)]) : [[cat, shown]];
+  const extra = cat === "All" ? shown.filter(m => !categories().includes(m.category)) : [];
+  if (extra.length) groups.push(["More", extra]);
+  paint($("#items"), groups.filter(g => g[1].length).map(([c, ms]) => `<h3 class="cathead">${esc(c)}<small>${ms.length}</small></h3><div class="grid">${ms.map(card).join("")}</div>`).join("") || `<p>${!S.loaded && !stale() ? "Loading the menu…" : "No items match. Try another word or category."}</p>`);
   renderCart();
   renderTrack();
 }
@@ -667,6 +761,7 @@ document.addEventListener("change", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape") openDrawer(false); });
 const oldLink = () => { if (location.hash.startsWith("#/counter")) location.replace("counter.html"); };   // old #/counter links still work
 addEventListener("hashchange", oldLink); oldLink();
+$("#addr").textContent = CAFE_INFO.address; if (CAFE_INFO.hours && !/config\.js|add your/i.test(CAFE_INFO.hours)) { $("#heroHours").textContent = "🕘 " + CAFE_INFO.hours; $("#heroHours").hidden = false; }
 $("#addr").textContent = CAFE_INFO.address; $("#hours").textContent = CAFE_INFO.hours; $("#phone").textContent = CAFE_INFO.phone;
 $("#year").textContent = new Date().getFullYear();
 /* remember the customer; a table QR code such as ?table=5 fills in the table */
